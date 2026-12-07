@@ -217,27 +217,41 @@ export const MOTTO_LIST: string[] = [
   '所有坚持到最后的人，都会在撤离点看见属于自己的曙光。'
 ];
 
-export function rollLoot(zone: ZoneMap, combo: number, wave: number, valueBonus = 1): LootItem {
+export function rollLoot(zone: ZoneMap, combo: number, wave: number, valueBonus = 1, isBoss = false): LootItem {
   const r = Math.random();
-  const redChance = Math.min(0.32, zone.redDropBonus + combo * 0.012 + (wave - 1) * 0.025);
-  const goldChance = Math.min(0.35, 0.10 + combo * 0.02 + (wave - 1) * 0.04);
-  const epicChance = 0.24;
-  const rareChance = 0.30;
+  const redChance = Math.min(0.45, (isBoss ? 0.14 : 0) + zone.redDropBonus + combo * 0.014 + (wave - 1) * 0.03);
+  const goldChance = Math.min(0.42, (isBoss ? 0.28 : 0.1) + combo * 0.02 + (wave - 1) * 0.04);
+  const epicChance = isBoss ? 1.0 : 0.24;
+  const rareChance = 0.3;
 
-  let rarity: LootItem['rarity'] = 'common';
+  let rarity: LootItem['rarity'] = isBoss ? 'epic' : 'common';
   if (r < redChance) rarity = 'red';
   else if (r < redChance + goldChance) rarity = 'gold';
   else if (r < redChance + goldChance + epicChance) rarity = 'epic';
-  else if (r < redChance + goldChance + epicChance + rareChance) rarity = 'rare';
+  else if (!isBoss && r < redChance + goldChance + epicChance + rareChance) rarity = 'rare';
 
   const candidates = LOOT_POOL.filter((item) => item.rarity === rarity);
   const picked = candidates[Math.floor(Math.random() * candidates.length)] || LOOT_POOL[0];
   return {
     ...picked,
     instanceId: `${picked.id}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
-    value: Math.round(picked.value * zone.rewardMultiplier * valueBonus)
+    value: Math.round(picked.value * zone.rewardMultiplier * valueBonus * (isBoss ? 1.25 : 1))
   };
 }
+
+export const MISS_ROASTS: string[] = [
+  '你是不是对你第一眼相中的那个选项太过宽容了？',
+  '别凭感觉蒙，看清题干关键词再扣扳机！',
+  '这题掉坑里了，记进错题本，考场绝不二犯。',
+  '护甲受损！稳住心态，先看战术复盘。'
+];
+
+export const HIT_CALLOUTS: string[] = [
+  '精准命中！',
+  '漂亮，目标清除！',
+  '手感火热，继续推进！',
+  '干得漂亮，战利品到手！'
+];
 
 export const RARITY_META: Record<LootItem['rarity'], { label: string; color: string; bg: string }> = {
   common: { label: '普通', color: '#9ca3af', bg: 'rgba(156,163,175,0.12)' },

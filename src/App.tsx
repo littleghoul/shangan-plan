@@ -6,13 +6,14 @@ import { CombatRaidView, RaidResult } from './components/CombatRaidView';
 import { DeployView, RaidConfig } from './components/DeployView';
 import { LobbyView } from './components/LobbyView';
 import { OperatorsView } from './components/OperatorsView';
+import { SettingsModal } from './components/SettingsModal';
 import { StashView } from './components/StashView';
 import { TopNav } from './components/TopNav';
 import { VaultView } from './components/VaultView';
 import { MOTTO_LIST, OPERATORS, ZONE_MAPS } from './data/gameData';
 import { BankManifestItem, NavTab, PlayerProfile, Question } from './types';
 import { sfx } from './utils/sound';
-import { addXpAndLevel, loadProfile, saveProfile } from './utils/storage';
+import { addXpAndLevel, getTodayKey, loadProfile, saveProfile } from './utils/storage';
 
 export function App() {
   const [booted, setBooted] = useState(false);
@@ -22,6 +23,7 @@ export function App() {
   const [allQuestions, setAllQuestions] = useState<Question[]>([]);
   const [loadingBanks, setLoadingBanks] = useState(true);
   const [showArchive, setShowArchive] = useState(false);
+  const [showSettings, setShowSettings] = useState(false);
 
   const [activeRaid, setActiveRaid] = useState<{
     config: RaidConfig;
@@ -32,6 +34,7 @@ export function App() {
   useEffect(() => {
     saveProfile(profile);
     sfx.enabled = profile.soundEnabled;
+    sfx.voiceEnabled = profile.voiceEnabled;
   }, [profile]);
 
   // Load all 8 real question banks from /banks/index.json
@@ -136,6 +139,8 @@ export function App() {
       }
 
       const { xp, level } = addXpAndLevel(prev, result.xpGained);
+      const today = getTodayKey();
+      const sameDay = prev.claimedQuestsDate === today;
 
       return {
         ...prev,
@@ -143,6 +148,11 @@ export function App() {
         xp,
         level,
         todayMerit: prev.todayMerit + correctCount * 10 + (result.extracted ? 30 : 0),
+        todayAnswered: (sameDay ? prev.todayAnswered : 0) + result.answeredRecords.length,
+        todayMaxCombo: Math.max(sameDay ? prev.todayMaxCombo : 0, result.maxCombo),
+        todayExtracted: (sameDay ? prev.todayExtracted : 0) + (result.extracted ? 1 : 0),
+        claimedQuestsDate: today,
+        claimedQuestIds: sameDay ? prev.claimedQuestIds : [],
         totalAnswered: prev.totalAnswered + result.answeredRecords.length,
         totalCorrect: prev.totalCorrect + correctCount,
         totalExtractions: prev.totalExtractions + (result.extracted ? 1 : 0),
@@ -209,6 +219,7 @@ export function App() {
         profile={profile}
         onToggleSound={() => setProfile((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
         onOpenArchive={() => setShowArchive(true)}
+        onOpenSettings={() => setShowSettings(true)}
       />
 
       <main className="main-content">
@@ -227,6 +238,31 @@ export function App() {
             onNavigate={setActiveTab}
             onQuickDeploy={handleQuickDeploy}
             onOpenArchive={() => setShowArchive(true)}
+            onDailyCheckIn={() =>
+              setProfile((p) => {
+                const today = getTodayKey();
+                if (p.lastCheckInDate === today) return p;
+                return {
+                  ...p,
+                  hafuCoins: p.hafuCoins + 60,
+                  streakDays: p.streakDays + 1,
+                  lastCheckInDate: today
+                };
+              })
+            }
+            onClaimQuest={(questId, reward) =>
+              setProfile((p) => {
+                const today = getTodayKey();
+                const claimed = p.claimedQuestsDate === today ? p.claimedQuestIds : [];
+                if (claimed.includes(questId)) return p;
+                return {
+                  ...p,
+                  hafuCoins: p.hafuCoins + reward,
+                  claimedQuestsDate: today,
+                  claimedQuestIds: [...claimed, questId]
+                };
+              })
+            }
           />
         ) : activeTab === 'deploy' ? (
           <DeployView
@@ -346,6 +382,14 @@ export function App() {
             }))
           }
           onClose={() => setShowArchive(false)}
+        />
+      )}
+
+      {showSettings && (
+        <SettingsModal
+          profile={profile}
+          onUpdateProfile={(next) => setProfile(next)}
+          onClose={() => setShowSettings(false)}
         />
       )}
     </div>

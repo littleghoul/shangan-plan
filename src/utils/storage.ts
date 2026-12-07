@@ -29,8 +29,20 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   dailyGoal: 30,
   examTarget: '2027 国家公务员考试',
   examDate: '2026-11-29',
-  soundEnabled: true
+  soundEnabled: true,
+  voiceEnabled: true,
+  lastCheckInDate: '',
+  todayAnswered: 0,
+  todayMaxCombo: 0,
+  todayExtracted: 0,
+  claimedQuestsDate: '',
+  claimedQuestIds: []
 };
+
+export function getTodayKey(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
 
 export function loadProfile(): PlayerProfile {
   try {

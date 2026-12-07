@@ -103,6 +103,13 @@ export interface PlayerProfile {
   examTarget: string;
   examDate: string;
   soundEnabled: boolean;
+  voiceEnabled: boolean;
+  lastCheckInDate: string;
+  todayAnswered: number;
+  todayMaxCombo: number;
+  todayExtracted: number;
+  claimedQuestsDate: string;
+  claimedQuestIds: string[];
 }
 
 export type NavTab = 'lobby' | 'deploy' | 'operators' | 'stash' | 'vault';

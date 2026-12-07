@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { ArrowRight, Crosshair, Flame, KeyRound, Package, RotateCcw, ShieldAlert, Trophy } from 'lucide-react';
+import { ArrowRight, CalendarCheck, CheckCircle2, Crosshair, Flame, KeyRound, Package, RotateCcw, ShieldAlert, Trophy } from 'lucide-react';
 import { BankManifestItem, NavTab, Operator, PlayerProfile } from '../types';
 import { MOTTO_LIST } from '../data/gameData';
 import { sfx } from '../utils/sound';
+import { getTodayKey } from '../utils/storage';
 import { OperatorAvatar } from './OperatorAvatar';
 
 interface Props {
@@ -13,6 +14,8 @@ interface Props {
   onNavigate: (tab: NavTab) => void;
   onQuickDeploy: (mode: 'patrol' | 'wrong') => void;
   onOpenArchive: () => void;
+  onDailyCheckIn: () => void;
+  onClaimQuest: (questId: string, reward: number) => void;
 }
 
 export const LobbyView: React.FC<Props> = ({
@@ -22,10 +25,29 @@ export const LobbyView: React.FC<Props> = ({
   totalQuestions,
   onNavigate,
   onQuickDeploy,
-  onOpenArchive
+  onOpenArchive,
+  onDailyCheckIn,
+  onClaimQuest
 }) => {
   const [heroImgMissing, setHeroImgMissing] = useState(false);
   const [mottoIdx, setMottoIdx] = useState(0);
+
+  const today = getTodayKey();
+  const checkedInToday = profile.lastCheckInDate === today;
+  const claimedToday = profile.claimedQuestsDate === today ? profile.claimedQuestIds : [];
+
+  const daysLeft = (() => {
+    const target = new Date(profile.examDate);
+    if (Number.isNaN(target.getTime())) return null;
+    const diff = Math.ceil((target.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
+    return diff;
+  })();
+
+  const dailyQuests = [
+    { id: 'q_ans5', title: '完成 5 道实战答题', cur: Math.min(5, profile.todayAnswered), target: 5, reward: 80 },
+    { id: 'q_combo3', title: '单局达成 3 连击', cur: Math.min(3, profile.todayMaxCombo), target: 3, reward: 100 },
+    { id: 'q_ext1', title: '成功撤离 1 次', cur: Math.min(1, profile.todayExtracted), target: 1, reward: 120 }
+  ];
 
   const accuracy =
     profile.totalAnswered > 0 ? Math.round((profile.totalCorrect / profile.totalAnswered) * 100) : 0;
@@ -37,7 +59,29 @@ export const LobbyView: React.FC<Props> = ({
         <div className="tac-panel">
           <div className="tac-panel-title">
             <span>行动基地 // TELEMETRY</span>
-            <span style={{ color: '#8aa095' }}>ONLINE</span>
+            <button
+              onClick={() => {
+                if (!checkedInToday) {
+                  sfx.playExtract();
+                  onDailyCheckIn();
+                }
+              }}
+              disabled={checkedInToday}
+              style={{
+                background: checkedInToday ? 'rgba(255,255,255,0.05)' : 'rgba(34,255,102,0.16)',
+                border: checkedInToday ? '1px solid var(--border-subtle)' : '1px solid var(--green)',
+                color: checkedInToday ? 'var(--text-muted)' : 'var(--green)',
+                padding: '3px 8px',
+                fontSize: 11,
+                cursor: checkedInToday ? 'default' : 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4
+              }}
+            >
+              <CalendarCheck size={12} />
+              {checkedInToday ? '今日已打卡' : '每日打卡 +60币'}
+            </button>
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
@@ -209,9 +253,62 @@ export const LobbyView: React.FC<Props> = ({
             <strong style={{ color: 'var(--green)', fontFamily: 'var(--font-mono)', marginRight: 8 }}>[HQ RADIO]</strong>
             “{MOTTO_LIST[mottoIdx]}”
           </span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
-            目标：{profile.examTarget}
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--amber)' }}>
+            {profile.examTarget}
+            {daysLeft !== null && daysLeft >= 0 ? ` · 倒计时 ${daysLeft} 天` : ''}
           </span>
+        </div>
+
+        {/* Daily Tactical Quests */}
+        <div className="tac-panel" style={{ marginTop: 12, padding: 14 }}>
+          <div className="tac-panel-title" style={{ marginBottom: 10 }}>
+            <span>每日战备任务 // DAILY OPS</span>
+            <span style={{ color: 'var(--text-dim)' }}>今日进度 {profile.todayAnswered}/{profile.dailyGoal} 题</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
+            {dailyQuests.map((q) => {
+              const done = q.cur >= q.target;
+              const claimed = claimedToday.includes(q.id);
+              return (
+                <div
+                  key={q.id}
+                  style={{
+                    padding: '10px 12px',
+                    background: 'rgba(255,255,255,0.025)',
+                    border: done && !claimed ? '1px solid var(--green)' : '1px solid var(--border-subtle)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    gap: 8
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{q.title}</div>
+                    <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: 2 }}>
+                      {q.cur} / {q.target} · 奖励 +{q.reward} 币
+                    </div>
+                  </div>
+                  {claimed ? (
+                    <span style={{ color: 'var(--text-muted)', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                      <CheckCircle2 size={13} /> 已领
+                    </span>
+                  ) : (
+                    <button
+                      className={done ? 'btn-primary' : 'btn-secondary'}
+                      disabled={!done}
+                      style={{ padding: '5px 10px', fontSize: 11 }}
+                      onClick={() => {
+                        sfx.playExtract();
+                        onClaimQuest(q.id, q.reward);
+                      }}
+                    >
+                      {done ? '领取' : '进行中'}
+                    </button>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* 3 Secondary Action Cards */}

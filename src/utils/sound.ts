@@ -3,6 +3,22 @@ import { Rarity } from '../types';
 class TacticalAudio {
   private ctx: AudioContext | null = null;
   public enabled = true;
+  public voiceEnabled = true;
+
+  speak(text: string) {
+    if (!this.voiceEnabled || typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-CN';
+      utter.rate = 1.12;
+      utter.pitch = 0.96;
+      utter.volume = 0.85;
+      window.speechSynthesis.speak(utter);
+    } catch {
+      // Ignore speech synthesis errors on unsupported mobile webviews
+    }
+  }
 
   private ensureCtx(): AudioContext | null {
     if (!this.enabled) return null;

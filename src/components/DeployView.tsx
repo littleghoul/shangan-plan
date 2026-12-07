@@ -178,6 +178,7 @@ export const DeployView: React.FC<Props> = ({ profile, banks, selectedOperator, 
 
             {banks.map((b) => {
               const active = bankId === b.id;
+              const isSpec = selectedOperator.bankIds.includes(b.id);
               return (
                 <button
                   key={b.id}
@@ -188,11 +189,18 @@ export const DeployView: React.FC<Props> = ({ profile, banks, selectedOperator, 
                   className="mode-card"
                   style={{
                     padding: 12,
-                    borderColor: active ? 'var(--green)' : undefined,
+                    borderColor: active ? 'var(--green)' : isSpec ? `${selectedOperator.accent}88` : undefined,
                     background: active ? 'rgba(34,255,102,0.12)' : undefined
                   }}
                 >
-                  <div style={{ fontWeight: 800, fontSize: 14 }}>{b.name}</div>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 4 }}>
+                    <span style={{ fontWeight: 800, fontSize: 14 }}>{b.name}</span>
+                    {isSpec && (
+                      <span style={{ fontSize: 10, color: selectedOperator.accent, fontFamily: 'var(--font-mono)' }}>
+                        ★专精
+                      </span>
+                    )}
+                  </div>
                   <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 4 }}>
                     专项突破 · {b.count} 题
                   </div>

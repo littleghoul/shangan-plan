@@ -13,7 +13,7 @@ import {
   Star,
   Zap
 } from 'lucide-react';
-import { RARITY_META, rollLoot } from '../data/gameData';
+import { HIT_CALLOUTS, MISS_ROASTS, RARITY_META, rollLoot } from '../data/gameData';
 import { LootItem, Operator, Question, ZoneMap } from '../types';
 import { sfx } from '../utils/sound';
 import { OperatorAvatar } from './OperatorAvatar';
@@ -24,6 +24,7 @@ export interface RaidResult {
   lostLoot: LootItem[];
   bonusCoins: number;
   xpGained: number;
+  maxCombo: number;
   answeredRecords: { questionId: string; bankId: string; correct: boolean }[];
 }
 
@@ -55,8 +56,10 @@ export const CombatRaidView: React.FC<Props> = ({
   const [timeLeft, setTimeLeft] = useState(zone.timePerQuestion);
   const [frozenSec, setFrozenSec] = useState(0);
   const [combo, setCombo] = useState(0);
+  const [maxCombo, setMaxCombo] = useState(0);
   const [skillCharge, setSkillCharge] = useState(equippedSupplies.includes('stim') ? 3 : 0);
   const [doubleLootActive, setDoubleLootActive] = useState(false);
+  const [roastLine, setRoastLine] = useState<string | null>(null);
 
   const [selectedOpt, setSelectedOpt] = useState<string | null>(null);
   const [eliminatedOpts, setEliminatedOpts] = useState<string[]>([]);
@@ -73,6 +76,7 @@ export const CombatRaidView: React.FC<Props> = ({
   const [finalOutcome, setFinalOutcome] = useState<'extracted' | 'mia' | null>(null);
 
   const currentQ = questions[qIndex % questions.length];
+  const isBossQuestion = (qIndex + 1) % zone.waveSize === 0;
   const isAnswered = selectedOpt !== null;
   const isCorrect = isAnswered && selectedOpt === currentQ.answer;
 
@@ -98,6 +102,8 @@ export const CombatRaidView: React.FC<Props> = ({
         sfx.playHit();
         const nextCombo = combo + 1;
         setCombo(nextCombo);
+        setMaxCombo((m) => Math.max(m, nextCombo));
+        setRoastLine(null);
 
         const chargeGain = operator.id === 'op-04' && currentQ.bankId === 'tech_sense' ? 2 : 1;
         setSkillCharge((c) => Math.min(3, c + chargeGain));
@@ -106,20 +112,29 @@ export const CombatRaidView: React.FC<Props> = ({
           operator.id === 'op-01' && currentQ.bankId === 'logic_filling'
             ? Math.round(18 * zone.rewardMultiplier * 1.2)
             : Math.round(15 * zone.rewardMultiplier);
-        setBonusCoins((b) => b + coinBonus);
+        setBonusCoins((b) => b + coinBonus + (isBossQuestion ? 25 : 0));
 
-        // Roll loot box!
+        // Roll loot box! Boss question guarantees Epic/Gold/Red
         const valBonus = operator.id === 'op-05' ? 1.15 : 1;
         const lootCount = doubleLootActive ? 2 : 1;
         if (doubleLootActive) setDoubleLootActive(false);
 
         const drops: LootItem[] = [];
         for (let i = 0; i < lootCount; i++) {
-          const drop = rollLoot(zone, nextCombo + (operator.id === 'op-02' && nextCombo >= 3 ? 3 : 0), wave, valBonus);
+          const drop = rollLoot(zone, nextCombo + (operator.id === 'op-02' && nextCombo >= 3 ? 3 : 0), wave, valBonus, isBossQuestion);
           drops.push(drop);
         }
         setRecentLoot(drops);
-        sfx.playLoot(drops.some((d) => d.rarity === 'red') ? 'red' : drops.some((d) => d.rarity === 'gold') ? 'gold' : 'common');
+        const hasRed = drops.some((d) => d.rarity === 'red');
+        const hasGold = drops.some((d) => d.rarity === 'gold');
+        sfx.playLoot(hasRed ? 'red' : hasGold ? 'gold' : 'common');
+        if (hasRed) {
+          sfx.speak('发现绝密大红！快放进安全箱！');
+        } else if (hasGold) {
+          sfx.speak('出金了！高价值物资到手！');
+        } else if (nextCombo >= 3) {
+          sfx.speak(HIT_CALLOUTS[nextCombo % HIT_CALLOUTS.length]);
+        }
 
         // Auto-place into SafeBox if there's an empty slot, else Backpack
         setSafeBox((prevSafe) => {
@@ -139,6 +154,9 @@ export const CombatRaidView: React.FC<Props> = ({
         });
       } else {
         sfx.playMiss();
+        const roast = MISS_ROASTS[Math.floor(Math.random() * MISS_ROASTS.length)];
+        setRoastLine(roast);
+        sfx.speak(roast);
         setCombo(0);
         setRecentLoot([]);
         setShake(true);
@@ -266,6 +284,7 @@ export const CombatRaidView: React.FC<Props> = ({
 
   const confirmExtraction = () => {
     sfx.playExtract();
+    sfx.speak('撤离点直升机已升空，满载上岸！');
     setFinalOutcome('extracted');
     setPhase('summary');
   };
@@ -293,6 +312,7 @@ export const CombatRaidView: React.FC<Props> = ({
       lostLoot: extracted ? [] : [...backpack],
       bonusCoins: bonusCoins + extraOpBonus,
       xpGained: correctCount * 12 + (extracted ? 25 : 8) + (extracted && operator.id === 'op-06' ? 20 : 0),
+      maxCombo,
       answeredRecords: records
     });
   };
@@ -528,10 +548,27 @@ export const CombatRaidView: React.FC<Props> = ({
                 {operator.skillTitle} ({skillCharge}/3)
               </button>
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--green)' }}>
-                TARGET INTEL // {currentQ.bankName}
-              </span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--green)' }}>
+                  TARGET INTEL // {currentQ.bankName}
+                </span>
+                {isBossQuestion && (
+                  <span
+                    style={{
+                      padding: '2px 8px',
+                      background: 'rgba(255,59,78,0.18)',
+                      border: '1px solid var(--red)',
+                      color: '#ff6b7a',
+                      fontFamily: 'var(--font-mono)',
+                      fontSize: 11,
+                      fontWeight: 800
+                    }}
+                  >
+                    ★ 撤离点守卫 · 必出紫装以上
+                  </span>
+                )}
+              </div>
               <button
                 className="icon-btn"
                 onClick={() => {
@@ -639,6 +676,33 @@ export const CombatRaidView: React.FC<Props> = ({
                   </button>
                 )}
               </div>
+
+              {roastLine && !isCorrect && (
+                <div style={{ marginBottom: 10, padding: '7px 10px', background: 'rgba(255,59,78,0.12)', borderLeft: '3px solid var(--red)', fontSize: 12, color: '#ffb4bc' }}>
+                  [战术吐槽] “{roastLine}”
+                </div>
+              )}
+
+              {recentLoot.some((l) => l.rarity === 'red' || l.rarity === 'gold') && (
+                <div
+                  style={{
+                    marginBottom: 10,
+                    padding: '8px 12px',
+                    background: recentLoot.some((l) => l.rarity === 'red')
+                      ? 'linear-gradient(90deg, rgba(255,59,78,0.32), rgba(245,176,65,0.18))'
+                      : 'linear-gradient(90deg, rgba(245,176,65,0.28), rgba(34,255,102,0.12))',
+                    border: `1px solid ${recentLoot.some((l) => l.rarity === 'red') ? 'var(--red)' : 'var(--amber)'}`,
+                    fontWeight: 900,
+                    fontSize: 13,
+                    color: '#fff',
+                    letterSpacing: 1
+                  }}
+                >
+                  {recentLoot.some((l) => l.rarity === 'red')
+                    ? '🔥 绝密大红出货！建议立刻点击背包移入安全箱保底！'
+                    : '✨ 高价值金色重宝出货！'}
+                </div>
+              )}
 
               {recentLoot.length > 0 && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>

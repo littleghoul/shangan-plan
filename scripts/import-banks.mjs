@@ -28,7 +28,10 @@ for (const src of sources) {
       id: `${src.id}_${idx + 1}`,
       bankId: src.id,
       bankName: src.name,
-      question: String(q.question).trim(),
+      question: String(q.question)
+        .trim()
+        .replace(/^\s*(?:\(单选题\)|（单选题）|\d+\s*[.．、])\s*/, '')
+        .trim(),
       A: String(q.A || '').trim(),
       B: String(q.B || '').trim(),
       C: String(q.C || '').trim(),

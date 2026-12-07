@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crosshair, Database, KeyRound, Package, Shield, Users, Volume2, VolumeX } from 'lucide-react';
+import { Crosshair, Database, KeyRound, Package, Settings, Shield, Users, Volume2, VolumeX } from 'lucide-react';
 import { NavTab, PlayerProfile } from '../types';
 import { sfx } from '../utils/sound';
 
@@ -9,6 +9,7 @@ interface Props {
   profile: PlayerProfile;
   onToggleSound: () => void;
   onOpenArchive: () => void;
+  onOpenSettings: () => void;
 }
 
 const TABS: { id: NavTab; label: string; icon: React.ReactNode }[] = [
@@ -19,7 +20,7 @@ const TABS: { id: NavTab; label: string; icon: React.ReactNode }[] = [
   { id: 'vault', label: '题库仓库', icon: <Database size={15} /> }
 ];
 
-export const TopNav: React.FC<Props> = ({ activeTab, onSelectTab, profile, onToggleSound, onOpenArchive }) => {
+export const TopNav: React.FC<Props> = ({ activeTab, onSelectTab, profile, onToggleSound, onOpenArchive, onOpenSettings }) => {
   return (
     <>
       <header className="top-nav">
@@ -62,6 +63,17 @@ export const TopNav: React.FC<Props> = ({ activeTab, onSelectTab, profile, onTog
 
           <button className="icon-btn" onClick={onToggleSound} title="切换战术音效">
             {profile.soundEnabled ? <Volume2 size={14} color="#22ff66" /> : <VolumeX size={14} />}
+          </button>
+
+          <button
+            className="icon-btn"
+            onClick={() => {
+              sfx.playClick();
+              onOpenSettings();
+            }}
+            title="装备配置与存档管理"
+          >
+            <Settings size={14} />
           </button>
 
           <div className="stat-pill gold" title="哈夫币余额">
