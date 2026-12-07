@@ -41,24 +41,24 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk quanneng-xingtu-v2.3.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk quanneng-xingtu-v2.4.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: quanneng-xingtu-apk
-          path: quanneng-xingtu-v2.3.apk
+          path: quanneng-xingtu-v2.4.apk
 
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.3-apk
-          name: 全能星途径 v2.3 安卓版 APK
+          tag_name: v2.4-apk
+          name: 全能星途径 v2.4 安卓版 APK
           body: |
-            《全能星途径》（公考搜打撤战术游戏）安卓横屏全屏安装包：
-            - 内置 8 套共 1,830 道真题
-            - 锁定横屏全屏沉浸式游戏体验
-            - 下载下方 `quanneng-xingtu-v2.3.apk` 即可在安卓手机直接安装！
-          files: quanneng-xingtu-v2.3.apk
+            《全能星途径》（公考搜打撤战术游戏）v2.4 安卓横屏沉浸全屏版：
+            - 修复安卓状态栏/导航条彻底隐藏与挖孔屏铺满
+            - 修复长题干自动内部滚动，A/B/C/D 选项永不被切割
+            - 下载下方 `quanneng-xingtu-v2.4.apk` 覆盖安装即可（保留全部本地进度）！
+          files: quanneng-xingtu-v2.4.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

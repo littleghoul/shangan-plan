@@ -58,6 +58,7 @@ export function App() {
       let el = target instanceof HTMLElement ? target : null;
       while (el) {
         if (
+          el.classList.contains('question-stem-box') ||
           el.classList.contains('vault-list') ||
           el.classList.contains('main-content') ||
           el.classList.contains('combat-body') ||

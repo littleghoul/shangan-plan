@@ -1255,3 +1255,41 @@ html, body, #root {
 .vault-list {
   -webkit-overflow-scrolling: touch;
 }
+
+/* Question Stem Box: Prevent long questions from clipping A/B/C/D options */
+.question-stem-box {
+  font-size: 16px;
+  line-height: 1.7;
+  color: #fff;
+  padding: 14px 16px;
+  background: rgba(0, 0, 0, 0.42);
+  border-left: 3px solid var(--green);
+  white-space: pre-line;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+@media ((max-width: 900px) and (orientation: portrait)), ((max-height: 540px) and (orientation: landscape)) {
+  .question-stem-box {
+    font-size: 13px;
+    line-height: 1.52;
+    padding: 8px 11px;
+    max-height: 108px;
+  }
+
+  .combat-main-col {
+    padding: 8px 10px !important;
+    gap: 8px !important;
+  }
+
+  .options-grid {
+    margin-top: 8px !important;
+    gap: 6px !important;
+  }
+
+  .option-btn {
+    padding: 7px 9px;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+}

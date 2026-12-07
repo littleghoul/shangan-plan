@@ -554,17 +554,7 @@ export const CombatRaidView: React.FC<Props> = ({
               </button>
             </div>
 
-            <div
-              style={{
-                fontSize: 17,
-                lineHeight: 1.75,
-                color: '#fff',
-                padding: '16px 18px',
-                background: 'rgba(0,0,0,0.38)',
-                borderLeft: '3px solid var(--green)',
-                whiteSpace: 'pre-line'
-              }}
-            >
+            <div className="question-stem-box">
               {currentQ.question}
             </div>
 
