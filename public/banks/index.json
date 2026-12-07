@@ -1,0 +1,66 @@
+[
+  {
+    "id": "logic_filling",
+    "name": "逻辑填空",
+    "shortName": "逻辑填空",
+    "operatorId": "op-01",
+    "count": 272,
+    "file": "/banks/logic_filling.json"
+  },
+  {
+    "id": "analogy_reasoning",
+    "name": "类比推理",
+    "shortName": "类比推理",
+    "operatorId": "op-02",
+    "count": 302,
+    "file": "/banks/analogy_reasoning.json"
+  },
+  {
+    "id": "common_sense",
+    "name": "常识判断",
+    "shortName": "常识判断",
+    "operatorId": "op-03",
+    "count": 533,
+    "file": "/banks/common_sense.json"
+  },
+  {
+    "id": "law_sense",
+    "name": "法律常识",
+    "shortName": "法律常识",
+    "operatorId": "op-03",
+    "count": 120,
+    "file": "/banks/law_sense.json"
+  },
+  {
+    "id": "tech_sense",
+    "name": "科技常识",
+    "shortName": "科技常识",
+    "operatorId": "op-04",
+    "count": 226,
+    "file": "/banks/tech_sense.json"
+  },
+  {
+    "id": "humanities_sense",
+    "name": "人文常识",
+    "shortName": "人文常识",
+    "operatorId": "op-05",
+    "count": 176,
+    "file": "/banks/humanities_sense.json"
+  },
+  {
+    "id": "community_worker",
+    "name": "社区工作者",
+    "shortName": "社区实务",
+    "operatorId": "op-06",
+    "count": 12,
+    "file": "/banks/community_worker.json"
+  },
+  {
+    "id": "preschool_edu",
+    "name": "学前教育",
+    "shortName": "学前教育",
+    "operatorId": "op-06",
+    "count": 189,
+    "file": "/banks/preschool_edu.json"
+  }
+]
