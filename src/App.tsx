@@ -45,6 +45,65 @@ export function App() {
     };
   }, []);
 
+  // Map rotated-portrait physical touch drag (clientX) to vertical scrollTop so swiping works natively
+  useEffect(() => {
+    let activeScroller: HTMLElement | null = null;
+    let lastX = 0;
+    let moved = false;
+
+    const isRotatedPortrait = () => window.innerWidth <= 900 && window.innerHeight > window.innerWidth;
+
+    const findScrollable = (target: EventTarget | null): HTMLElement | null => {
+      let el = target instanceof HTMLElement ? target : null;
+      while (el) {
+        if (
+          el.classList.contains('main-content') ||
+          el.classList.contains('combat-body') ||
+          el.classList.contains('modal-card')
+        ) {
+          return el;
+        }
+        el = el.parentElement;
+      }
+      return null;
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (!isRotatedPortrait() || e.touches.length !== 1) return;
+      activeScroller = findScrollable(e.target);
+      lastX = e.touches[0].clientX;
+      moved = false;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!activeScroller || !isRotatedPortrait() || e.touches.length !== 1) return;
+      const curX = e.touches[0].clientX;
+      const dx = curX - lastX;
+      if (Math.abs(dx) > 4 || moved) {
+        moved = true;
+        activeScroller.scrollTop += dx;
+        lastX = curX;
+        e.preventDefault();
+      }
+    };
+
+    const onTouchEnd = () => {
+      activeScroller = null;
+      moved = false;
+    };
+
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
+    return () => {
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
+    };
+  }, []);
+
   // Persist profile & audio toggle
   useEffect(() => {
     saveProfile(profile);

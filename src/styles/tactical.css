@@ -690,6 +690,7 @@ html, body, #root {
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
+    touch-action: none;
     padding-bottom: 28px;
   }
 
@@ -713,6 +714,7 @@ html, body, #root {
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    touch-action: none;
   }
 }
 
@@ -757,6 +759,7 @@ html, body, #root {
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    touch-action: none;
   }
 }
 
