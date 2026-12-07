@@ -671,28 +671,92 @@ html, body, #root {
     left: 0;
     width: var(--vp-h, 100vh);
     height: var(--vp-w, 100vw);
-    min-height: var(--vp-w, 100vw);
+    min-height: 0;
     transform: rotate(90deg) translateY(-100%);
     transform-origin: top left;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .landscape-stage .top-nav {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .landscape-stage .main-content {
+    flex: 1;
+    min-height: 0;
     overflow-y: auto;
     overflow-x: hidden;
     -webkit-overflow-scrolling: touch;
-  }
-
-  .landscape-stage .combat-shell {
-    min-height: var(--vp-w, 100vw);
+    padding-bottom: 28px;
   }
 
   .landscape-stage .bottom-bar {
-    position: sticky;
-    bottom: 0;
+    position: relative;
+    flex-shrink: 0;
+    bottom: auto;
     left: auto;
     right: auto;
     width: 100%;
   }
 
+  .landscape-stage .combat-shell {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .landscape-stage .combat-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+/* Native Mobile Landscape Fullscreen Scroll Safety */
+@media (max-height: 540px) and (orientation: landscape) {
+  html, body, #root {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  .landscape-stage {
+    height: var(--vp-h, 100vh);
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .landscape-stage .top-nav,
+  .landscape-stage .bottom-bar {
+    position: relative;
+    flex-shrink: 0;
+  }
+
   .landscape-stage .main-content {
-    padding-bottom: 12px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 24px;
+  }
+
+  .landscape-stage .combat-shell {
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .landscape-stage .combat-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
@@ -803,8 +867,8 @@ html, body, #root {
 
   /* Deploy Dual-Column Landscape Layout */
   .deploy-grid {
-    grid-template-columns: 1fr 250px;
-    gap: 12px;
+    grid-template-columns: 1fr 240px;
+    gap: 10px;
   }
 
   .zone-grid {
@@ -812,8 +876,13 @@ html, body, #root {
     gap: 8px;
   }
 
+  .zone-grid > button {
+    min-height: 112px !important;
+    padding: 10px !important;
+  }
+
   .bank-grid {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
   }
 
