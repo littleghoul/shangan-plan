@@ -36,9 +36,9 @@ export const DeployView: React.FC<Props> = ({ profile, banks, selectedOperator, 
   return (
     <div className="single-screen-deploy">
       {/* Left: Zones (top) + Pill Question Banks (bottom) — fits 100% in 1 landscape screen */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8, minHeight: 0 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, minHeight: 0, height: '100%' }}>
         {/* 01 Zone Maps */}
-        <div className="tac-panel" style={{ padding: '8px 10px' }}>
+        <div className="tac-panel" style={{ padding: '10px 12px', flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
           <div className="tac-panel-title" style={{ marginBottom: 6 }}>
             <span>01 // 选择空降战区</span>
             <span>倍率 · 护甲 · 限时</span>

@@ -958,7 +958,7 @@ html, body, #root {
 /* Single-Screen Game Hub & Deploy Styles */
 .single-screen-lobby {
   position: relative;
-  min-height: calc(100% - 4px);
+  min-height: calc(100vh - 126px);
   display: grid;
   grid-template-columns: 270px 1fr 290px;
   gap: 16px;
@@ -1033,6 +1033,7 @@ html, body, #root {
 }
 
 .single-screen-deploy {
+  min-height: calc(100vh - 126px);
   display: grid;
   grid-template-columns: 1fr 270px;
   gap: 12px;
@@ -1097,24 +1098,27 @@ html, body, #root {
 
 @media ((max-width: 900px) and (orientation: portrait)), ((max-height: 540px) and (orientation: landscape)) {
   .single-screen-lobby {
-    grid-template-columns: 235px 155px 1fr;
-    gap: 10px;
-    padding: 10px;
+    grid-template-columns: 245px 175px 1fr;
+    gap: 12px;
+    padding: 12px;
+    min-height: calc(100% - 2px);
     height: 100%;
   }
 
   .lobby-center-stage > div > div {
-    height: 210px !important;
+    height: 290px !important;
   }
 
   .lobby-right-cta {
-    padding: 10px;
-    gap: 10px;
+    padding: 12px;
+    gap: 12px;
   }
 
   .single-screen-deploy {
-    grid-template-columns: 1fr 225px;
-    gap: 8px;
+    grid-template-columns: 1fr 235px;
+    gap: 10px;
+    min-height: calc(100% - 2px);
+    height: 100%;
   }
 
   .bank-pill-grid {
