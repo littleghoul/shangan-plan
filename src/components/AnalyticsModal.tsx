@@ -34,7 +34,7 @@ export const AnalyticsModal: React.FC<Props> = ({ onClose }) => {
               <BarChart3 size={18} color="#22ff66" /> 全能星途径 · 全网实时统计
             </h3>
           </div>
-          <button className="icon-btn" onClick={onClose}>
+          <button className="icon-btn" onClick={() => { sfx.playClose(); onClose(); }}>
             <X size={16} />
           </button>
         </div>

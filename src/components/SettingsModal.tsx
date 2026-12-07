@@ -90,7 +90,7 @@ export const SettingsModal: React.FC<Props> = ({
               <Settings size={18} color="#22ff66" /> 行动配置与存档管理
             </h3>
           </div>
-          <button className="icon-btn" onClick={onClose}>
+          <button className="icon-btn" onClick={() => { sfx.playClose(); onClose(); }}>
             <X size={16} />
           </button>
         </div>

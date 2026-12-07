@@ -43,7 +43,7 @@ export const FeedbackModal: React.FC<Props> = ({ onClose }) => {
               <MessageSquarePlus size={18} color="#22ff66" /> 联系作者 · 反馈建议
             </h3>
           </div>
-          <button className="icon-btn" onClick={onClose}>
+          <button className="icon-btn" onClick={() => { sfx.playClose(); onClose(); }}>
             <X size={16} />
           </button>
         </div>

@@ -21,7 +21,7 @@ export const OPERATORS: Operator[] = [
   {
     id: 'op-02',
     code: 'OP-02',
-    name: '逻刃',
+    name: '逻辑',
     role: '逻辑破门手',
     specialty: '类比推理',
     bankIds: ['analogy_reasoning'],

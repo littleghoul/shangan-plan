@@ -41,7 +41,7 @@ export const UpdateModal: React.FC<Props> = ({ onClose }) => {
               <CloudDownload size={18} color="#22ff66" /> 检查并同步最新版本
             </h3>
           </div>
-          <button className="icon-btn" onClick={onClose}>
+          <button className="icon-btn" onClick={() => { sfx.playClose(); onClose(); }}>
             <X size={16} />
           </button>
         </div>

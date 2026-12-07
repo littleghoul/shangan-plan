@@ -44,7 +44,7 @@ export const ArchiveModal: React.FC<Props> = ({ redeemedCodes, onRedeem, onClose
             </div>
             <h3 style={{ fontSize: 22, fontWeight: 900, marginTop: 4 }}>航天机密档案库</h3>
           </div>
-          <button className="icon-btn" onClick={onClose}>
+          <button className="icon-btn" onClick={() => { sfx.playClose(); onClose(); }}>
             <X size={16} />
           </button>
         </div>

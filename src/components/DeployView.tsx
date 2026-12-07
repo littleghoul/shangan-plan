@@ -258,7 +258,7 @@ export const DeployView: React.FC<Props> = ({ profile, banks, selectedOperator, 
               <div style={{ fontWeight: 900, fontSize: 16, display: 'flex', alignItems: 'center', gap: 6 }}>
                 <Package size={16} color="#22ff66" /> 战术补给详情与勾选
               </div>
-              <button className="icon-btn" onClick={() => setShowSupplyDrawer(false)}>
+              <button className="icon-btn" onClick={() => { sfx.playClose(); setShowSupplyDrawer(false); }}>
                 <X size={16} />
               </button>
             </div>

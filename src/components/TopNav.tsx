@@ -35,7 +35,6 @@ export const TopNav: React.FC<Props> = ({
       <div className="brand">
         <div className="brand-tri" />
         <div>
-          <div className="brand-title">全能星途径</div>
           <div className="brand-sub">OMNI STAR PATH // V2.6</div>
         </div>
       </div>

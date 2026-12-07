@@ -688,7 +688,7 @@ export const CombatRaidView: React.FC<Props> = ({
               <div style={{ fontWeight: 900, fontSize: 16, color: 'var(--amber)' }}>
                 战术复盘 · 正确答案 {currentQ.answer}
               </div>
-              <button className="icon-btn" onClick={() => setShowAnalysisModal(false)}>
+              <button className="icon-btn" onClick={() => { sfx.playClose(); setShowAnalysisModal(false); }}>
                 <X size={16} />
               </button>
             </div>
@@ -707,7 +707,7 @@ export const CombatRaidView: React.FC<Props> = ({
               <div style={{ fontWeight: 900, fontSize: 16, color: 'var(--amber)' }}>
                 战利品整理 · 安全箱 ({safeBox.length}/{safeSlots}) / 背包 ({backpack.length})
               </div>
-              <button className="icon-btn" onClick={() => setShowBagModal(false)}>
+              <button className="icon-btn" onClick={() => { sfx.playClose(); setShowBagModal(false); }}>
                 <X size={16} />
               </button>
             </div>

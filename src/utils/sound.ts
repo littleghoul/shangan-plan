@@ -51,8 +51,13 @@ class TacticalAudio {
   }
 
   playClick() {
-    this.tone(1100, 0.045, 'triangle', 0.05);
-    this.tone(520, 0.035, 'square', 0.025, 0.01);
+    this.tone(720, 0.055, 'triangle', 0.055);
+    this.tone(1440, 0.032, 'sine', 0.025, 0.008);
+  }
+
+  playClose() {
+    this.tone(620, 0.045, 'triangle', 0.045);
+    this.tone(370, 0.06, 'sine', 0.04, 0.028);
   }
 
   playTab() {

@@ -245,9 +245,6 @@ export const LobbyView: React.FC<Props> = ({
             {profile.examTarget}
             {daysLeft !== null && daysLeft >= 0 ? ` · 倒计时 ${daysLeft} 天` : ''}
           </div>
-          <h1 style={{ fontSize: 28, fontWeight: 900, letterSpacing: 2, color: '#fff', marginTop: 8, lineHeight: 1.15 }}>
-            全能星途径
-          </h1>
           <div style={{ fontSize: 12, color: '#b7ccc0', marginTop: 6, lineHeight: 1.55 }}>
             答对开箱摸大红 · 3 连击触发火力全开 · 每 5 题博弈撤离。
           </div>
@@ -304,7 +301,7 @@ export const LobbyView: React.FC<Props> = ({
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--green)' }}>DAILY OPS // 每日战备任务</div>
                 <h3 style={{ fontSize: 18, fontWeight: 900, marginTop: 2 }}>完成任务领小星币</h3>
               </div>
-              <button className="icon-btn" onClick={() => setDrawer('none')}>
+              <button className="icon-btn" onClick={() => { sfx.playClose(); setDrawer('none'); }}>
                 <X size={16} />
               </button>
             </div>
@@ -375,7 +372,7 @@ export const LobbyView: React.FC<Props> = ({
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--blue)' }}>INTEL MASTERY // 8 大模块掌握度</div>
                 <h3 style={{ fontSize: 18, fontWeight: 900, marginTop: 2 }}>全题库实战统计 ({totalQuestions} 题)</h3>
               </div>
-              <button className="icon-btn" onClick={() => setDrawer('none')}>
+              <button className="icon-btn" onClick={() => { sfx.playClose(); setDrawer('none'); }}>
                 <X size={16} />
               </button>
             </div>
