@@ -657,10 +657,11 @@ html, body, #root {
 
 /* Forced Mobile Landscape Game Stage (when phone is held vertically in browser) */
 @media (max-width: 900px) and (orientation: portrait) {
-  html, body {
+  html, body, #root {
     overflow: hidden;
-    width: 100vw;
-    height: 100dvh;
+    width: var(--vp-w, 100vw);
+    height: var(--vp-h, 100vh);
+    min-height: 0;
     background: #050807;
   }
 
@@ -668,9 +669,9 @@ html, body, #root {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100dvh;
-    height: 100vw;
-    min-height: 100vw;
+    width: var(--vp-h, 100vh);
+    height: var(--vp-w, 100vw);
+    min-height: var(--vp-w, 100vw);
     transform: rotate(90deg) translateY(-100%);
     transform-origin: top left;
     overflow-y: auto;
@@ -679,7 +680,19 @@ html, body, #root {
   }
 
   .landscape-stage .combat-shell {
-    min-height: 100vw;
+    min-height: var(--vp-w, 100vw);
+  }
+
+  .landscape-stage .bottom-bar {
+    position: sticky;
+    bottom: 0;
+    left: auto;
+    right: auto;
+    width: 100%;
+  }
+
+  .landscape-stage .main-content {
+    padding-bottom: 12px;
   }
 }
 

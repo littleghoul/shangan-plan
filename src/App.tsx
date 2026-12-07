@@ -30,6 +30,21 @@ export function App() {
     questions: Question[];
   } | null>(null);
 
+  // Sync exact viewport pixel dimensions for 100% reliable mobile landscape rotation across all WebViews
+  useEffect(() => {
+    const syncViewport = () => {
+      document.documentElement.style.setProperty('--vp-w', `${window.innerWidth}px`);
+      document.documentElement.style.setProperty('--vp-h', `${window.innerHeight}px`);
+    };
+    syncViewport();
+    window.addEventListener('resize', syncViewport);
+    window.addEventListener('orientationchange', syncViewport);
+    return () => {
+      window.removeEventListener('resize', syncViewport);
+      window.removeEventListener('orientationchange', syncViewport);
+    };
+  }, []);
+
   // Persist profile & audio toggle
   useEffect(() => {
     saveProfile(profile);
