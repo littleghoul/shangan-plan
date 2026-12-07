@@ -5,6 +5,7 @@ import { ArchiveModal } from './components/ArchiveModal';
 import { BootSequence } from './components/BootSequence';
 import { CombatRaidView, RaidResult } from './components/CombatRaidView';
 import { DeployView, RaidConfig } from './components/DeployView';
+import { FeedbackModal } from './components/FeedbackModal';
 import { LobbyView } from './components/LobbyView';
 import { OperatorsView } from './components/OperatorsView';
 import { SettingsModal } from './components/SettingsModal';
@@ -30,6 +31,7 @@ export function App() {
   const [showSettings, setShowSettings] = useState(false);
   const [showUpdate, setShowUpdate] = useState(false);
   const [showAnalytics, setShowAnalytics] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
   const [hasUpdate, setHasUpdate] = useState(false);
 
   const [activeRaid, setActiveRaid] = useState<{
@@ -316,6 +318,7 @@ export function App() {
         onOpenSettings={() => setShowSettings(true)}
         onOpenUpdate={() => setShowUpdate(true)}
         onOpenAnalytics={() => setShowAnalytics(true)}
+        onOpenFeedback={() => setShowFeedback(true)}
         hasUpdate={hasUpdate}
       />
 
@@ -496,6 +499,7 @@ export function App() {
 
       {showUpdate && <UpdateModal onClose={() => setShowUpdate(false)} />}
       {showAnalytics && <AnalyticsModal onClose={() => setShowAnalytics(false)} />}
+      {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
     </div>
   );
 }

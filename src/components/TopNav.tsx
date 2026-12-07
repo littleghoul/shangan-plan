@@ -1,5 +1,5 @@
 import React from 'react';
-import { BarChart3, CloudDownload, Crosshair, Database, KeyRound, Maximize2, Package, Settings, Shield, Users, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, CloudDownload, Crosshair, Database, KeyRound, Maximize2, MessageSquarePlus, Package, Settings, Shield, Users, Volume2, VolumeX } from 'lucide-react';
 import { NavTab, PlayerProfile } from '../types';
 import { sfx } from '../utils/sound';
 
@@ -12,6 +12,7 @@ interface Props {
   onOpenSettings: () => void;
   onOpenUpdate: () => void;
   onOpenAnalytics: () => void;
+  onOpenFeedback: () => void;
   hasUpdate: boolean;
 }
 
@@ -32,6 +33,7 @@ export const TopNav: React.FC<Props> = ({
   onOpenSettings,
   onOpenUpdate,
   onOpenAnalytics,
+  onOpenFeedback,
   hasUpdate
 }) => {
   const handleFullscreen = async () => {
@@ -57,7 +59,7 @@ export const TopNav: React.FC<Props> = ({
         <div className="brand-tri" />
         <div>
           <div className="brand-title">全能星途径</div>
-          <div className="brand-sub">OMNI STAR PATH // V2.3</div>
+          <div className="brand-sub">OMNI STAR PATH // V2.6</div>
         </div>
       </div>
 
@@ -106,6 +108,18 @@ export const TopNav: React.FC<Props> = ({
               }}
             />
           )}
+        </button>
+
+        <button
+          className="icon-btn"
+          onClick={() => {
+            sfx.playClick();
+            onOpenFeedback();
+          }}
+          title="意见反馈（添加微信 qnxtj-）"
+        >
+          <MessageSquarePlus size={13} color="#22ff66" />
+          <span className="archive-label">意见反馈</span>
         </button>
 
         <button

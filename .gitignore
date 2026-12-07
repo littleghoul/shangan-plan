@@ -3,3 +3,6 @@ dist/
 .DS_Store
 *.log
 *.apk
+*.mp4
+promo_build/
+promo_build_v2/
