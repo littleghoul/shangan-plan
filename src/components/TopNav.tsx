@@ -1,5 +1,5 @@
 import React from 'react';
-import { Crosshair, Database, KeyRound, Maximize2, Package, Settings, Shield, Users, Volume2, VolumeX } from 'lucide-react';
+import { BarChart3, CloudDownload, Crosshair, Database, KeyRound, Maximize2, Package, Settings, Shield, Users, Volume2, VolumeX } from 'lucide-react';
 import { NavTab, PlayerProfile } from '../types';
 import { sfx } from '../utils/sound';
 
@@ -10,6 +10,9 @@ interface Props {
   onToggleSound: () => void;
   onOpenArchive: () => void;
   onOpenSettings: () => void;
+  onOpenUpdate: () => void;
+  onOpenAnalytics: () => void;
+  hasUpdate: boolean;
 }
 
 const TABS: { id: NavTab; label: string; icon: React.ReactNode }[] = [
@@ -20,7 +23,17 @@ const TABS: { id: NavTab; label: string; icon: React.ReactNode }[] = [
   { id: 'vault', label: '题库仓库', icon: <Database size={15} /> }
 ];
 
-export const TopNav: React.FC<Props> = ({ activeTab, onSelectTab, profile, onToggleSound, onOpenArchive, onOpenSettings }) => {
+export const TopNav: React.FC<Props> = ({
+  activeTab,
+  onSelectTab,
+  profile,
+  onToggleSound,
+  onOpenArchive,
+  onOpenSettings,
+  onOpenUpdate,
+  onOpenAnalytics,
+  hasUpdate
+}) => {
   const handleFullscreen = async () => {
     sfx.playClick();
     try {
@@ -65,6 +78,47 @@ export const TopNav: React.FC<Props> = ({ activeTab, onSelectTab, profile, onTog
       </nav>
 
       <div className="nav-status">
+        <button
+          className="icon-btn"
+          style={{
+            position: 'relative',
+            borderColor: hasUpdate ? 'var(--amber)' : 'var(--green)',
+            color: hasUpdate ? 'var(--amber)' : 'var(--green)',
+            background: hasUpdate ? 'rgba(245,176,65,0.16)' : 'rgba(34,255,102,0.1)',
+            fontWeight: 700
+          }}
+          onClick={() => {
+            sfx.playClick();
+            onOpenUpdate();
+          }}
+          title="在线检查并同步最新版本"
+        >
+          <CloudDownload size={13} />
+          <span>{hasUpdate ? '发现更新' : '检查更新'}</span>
+          {hasUpdate && (
+            <span
+              style={{
+                width: 7,
+                height: 7,
+                borderRadius: '50%',
+                background: 'var(--red)',
+                boxShadow: '0 0 8px var(--red)'
+              }}
+            />
+          )}
+        </button>
+
+        <button
+          className="icon-btn"
+          onClick={() => {
+            sfx.playClick();
+            onOpenAnalytics();
+          }}
+          title="全网实时数据看板（装机/DAU/刷题量）"
+        >
+          <BarChart3 size={13} color="#38bdf8" />
+        </button>
+
         <button
           className="icon-btn"
           onClick={() => {

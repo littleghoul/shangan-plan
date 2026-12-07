@@ -18,6 +18,7 @@ import {
 import { HIT_CALLOUTS, MISS_ROASTS, RARITY_META, rollLoot } from '../data/gameData';
 import { LootItem, Operator, Question, ZoneMap } from '../types';
 import { sfx } from '../utils/sound';
+import { trackExtractionSuccess, trackQuestionAnswered } from '../utils/analytics';
 import { OperatorAvatar } from './OperatorAvatar';
 
 export interface RaidResult {
@@ -101,6 +102,7 @@ export const CombatRaidView: React.FC<Props> = ({
       setSelectedOpt(choice);
 
       const hit = choice === currentQ.answer;
+      trackQuestionAnswered();
       setRecords((prev) => [...prev, { questionId: currentQ.id, bankId: currentQ.bankId, correct: hit }]);
 
       if (hit) {
@@ -292,6 +294,7 @@ export const CombatRaidView: React.FC<Props> = ({
   const confirmExtraction = () => {
     sfx.playExtract();
     sfx.speak('撤离点直升机已升空，满载上岸！');
+    trackExtractionSuccess();
     setFinalOutcome('extracted');
     setPhase('summary');
   };

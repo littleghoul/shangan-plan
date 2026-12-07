@@ -41,24 +41,25 @@ jobs:
 
       - name: Rename APK
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk quanneng-xingtu-v2.4.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk quanneng-xingtu-v2.5-hotupdate.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: quanneng-xingtu-apk
-          path: quanneng-xingtu-v2.4.apk
+          path: quanneng-xingtu-v2.5-hotupdate.apk
 
       - name: Publish APK to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.4-apk
-          name: 全能星途径 v2.4 安卓版 APK
+          tag_name: v2.5-apk
+          name: 全能星途径 v2.5 在线热更新壳 APK
           body: |
-            《全能星途径》（公考搜打撤战术游戏）v2.4 安卓横屏沉浸全屏版：
-            - 修复安卓状态栏/导航条彻底隐藏与挖孔屏铺满
-            - 修复长题干自动内部滚动，A/B/C/D 选项永不被切割
-            - 下载下方 `quanneng-xingtu-v2.4.apk` 覆盖安装即可（保留全部本地进度）！
-          files: quanneng-xingtu-v2.4.apk
+            《全能星途径》v2.5 **永久在线热更新安卓壳**：
+            - **一次安装、永久热更**：直连云端最新前端资源 + Service Worker 本地缓存，以后无需重装 APK
+            - **显眼检查更新按钮**：顶栏新增「检查更新」，发现新版一键热更新重启（保留全部本地进度）
+            - **全网实时数据看板**：顶栏数据图标一键查看累计装机人数、今日 DAU、全网刷题量与撤离次数
+            - **原生横屏沉浸全屏**：彻底隐藏状态栏与导航条，长题干不切割选项
+          files: quanneng-xingtu-v2.5-hotupdate.apk
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

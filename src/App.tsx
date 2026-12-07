@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
+import { AnalyticsModal } from './components/AnalyticsModal';
 import { ArchiveModal } from './components/ArchiveModal';
 import { BootSequence } from './components/BootSequence';
 import { CombatRaidView, RaidResult } from './components/CombatRaidView';
@@ -9,11 +10,14 @@ import { OperatorsView } from './components/OperatorsView';
 import { SettingsModal } from './components/SettingsModal';
 import { StashView } from './components/StashView';
 import { TopNav } from './components/TopNav';
+import { UpdateModal } from './components/UpdateModal';
 import { VaultView } from './components/VaultView';
 import { MOTTO_LIST, OPERATORS, ZONE_MAPS } from './data/gameData';
 import { BankManifestItem, NavTab, PlayerProfile, Question } from './types';
+import { trackAppLaunch } from './utils/analytics';
 import { sfx } from './utils/sound';
 import { addXpAndLevel, getTodayKey, loadProfile, saveProfile } from './utils/storage';
+import { checkForHotUpdate, registerServiceWorker } from './utils/updater';
 
 export function App() {
   const [booted, setBooted] = useState(false);
@@ -24,6 +28,9 @@ export function App() {
   const [loadingBanks, setLoadingBanks] = useState(true);
   const [showArchive, setShowArchive] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [showUpdate, setShowUpdate] = useState(false);
+  const [showAnalytics, setShowAnalytics] = useState(false);
+  const [hasUpdate, setHasUpdate] = useState(false);
 
   const [activeRaid, setActiveRaid] = useState<{
     config: RaidConfig;
@@ -106,6 +113,15 @@ export function App() {
       window.removeEventListener('touchend', onTouchEnd);
       window.removeEventListener('touchcancel', onTouchEnd);
     };
+  }, []);
+
+  // Register SW, track anonymous launch/DAU, and silently check for cloud hot updates
+  useEffect(() => {
+    registerServiceWorker();
+    trackAppLaunch();
+    void checkForHotUpdate().then((res) => {
+      if (res.hasUpdate) setHasUpdate(true);
+    });
   }, []);
 
   // Persist profile & audio toggle
@@ -298,6 +314,9 @@ export function App() {
         onToggleSound={() => setProfile((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
         onOpenArchive={() => setShowArchive(true)}
         onOpenSettings={() => setShowSettings(true)}
+        onOpenUpdate={() => setShowUpdate(true)}
+        onOpenAnalytics={() => setShowAnalytics(true)}
+        hasUpdate={hasUpdate}
       />
 
       <main className="main-content">
@@ -474,6 +493,9 @@ export function App() {
           onClose={() => setShowSettings(false)}
         />
       )}
+
+      {showUpdate && <UpdateModal onClose={() => setShowUpdate(false)} />}
+      {showAnalytics && <AnalyticsModal onClose={() => setShowAnalytics(false)} />}
     </div>
   );
 }
