@@ -21,57 +21,77 @@ const TABS: { id: NavTab; label: string; icon: React.ReactNode }[] = [
 
 export const TopNav: React.FC<Props> = ({ activeTab, onSelectTab, profile, onToggleSound, onOpenArchive }) => {
   return (
-    <header className="top-nav">
-      <div className="brand">
-        <div className="brand-tri" />
-        <div>
-          <div className="brand-title">上岸计划</div>
-          <div className="brand-sub">SHANGAN PLAN // V2.0</div>
+    <>
+      <header className="top-nav">
+        <div className="brand">
+          <div className="brand-tri" />
+          <div>
+            <div className="brand-title">上岸计划</div>
+            <div className="brand-sub">SHANGAN PLAN // V2.0</div>
+          </div>
         </div>
-      </div>
 
-      <nav className="nav-tabs">
+        <nav className="nav-tabs">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              className={`nav-tab ${activeTab === tab.id ? 'active' : ''}`}
+              onClick={() => {
+                sfx.playTab();
+                onSelectTab(tab.id);
+              }}
+            >
+              {tab.icon}
+              {tab.label}
+            </button>
+          ))}
+        </nav>
+
+        <div className="nav-status">
+          <button
+            className="icon-btn"
+            onClick={() => {
+              sfx.playClick();
+              onOpenArchive();
+            }}
+            title="航天机密档案库（兑换密钥）"
+          >
+            <KeyRound size={14} />
+            <span className="archive-label">机密档案</span>
+          </button>
+
+          <button className="icon-btn" onClick={onToggleSound} title="切换战术音效">
+            {profile.soundEnabled ? <Volume2 size={14} color="#22ff66" /> : <VolumeX size={14} />}
+          </button>
+
+          <div className="stat-pill gold" title="哈夫币余额">
+            <span>●</span>
+            <span>{profile.hafuCoins}</span>
+          </div>
+
+          <div className="stat-pill">
+            <span style={{ color: '#22ff66' }}>LV.{String(profile.level).padStart(2, '0')}</span>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile Native-Style Bottom Tab Bar */}
+      <nav className="mobile-bottom-nav" aria-label="主导航">
         {TABS.map((tab) => (
           <button
             key={tab.id}
-            className={`nav-tab ${activeTab === tab.id ? 'active' : ''}`}
+            className={`mobile-nav-btn ${activeTab === tab.id ? 'active' : ''}`}
             onClick={() => {
               sfx.playTab();
               onSelectTab(tab.id);
+              window.scrollTo({ top: 0, behavior: 'instant' });
             }}
           >
             {tab.icon}
-            {tab.label}
+            <span>{tab.label}</span>
           </button>
         ))}
       </nav>
-
-      <div className="nav-status">
-        <button
-          className="icon-btn"
-          onClick={() => {
-            sfx.playClick();
-            onOpenArchive();
-          }}
-          title="航天机密档案库（兑换密钥）"
-        >
-          <KeyRound size={14} />
-          机密档案
-        </button>
-
-        <button className="icon-btn" onClick={onToggleSound} title="切换战术音效">
-          {profile.soundEnabled ? <Volume2 size={14} color="#22ff66" /> : <VolumeX size={14} />}
-        </button>
-
-        <div className="stat-pill gold" title="哈夫币余额">
-          <span>●</span>
-          <span>{profile.hafuCoins} 哈夫币</span>
-        </div>
-
-        <div className="stat-pill">
-          <span style={{ color: '#22ff66' }}>LV.{String(profile.level).padStart(2, '0')}</span>
-        </div>
-      </div>
-    </header>
+    </>
   );
 };

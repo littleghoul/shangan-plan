@@ -495,8 +495,39 @@ export const CombatRaidView: React.FC<Props> = ({
         </aside>
 
         {/* Right Question & Combat Feedback Area */}
-        <main className="tac-panel" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
+        <main className="tac-panel combat-main-col" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
           <div>
+            {/* Mobile Compact Armor + Skill Bar */}
+            <div className="mobile-combat-bar">
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <Shield size={15} color={armor <= 1 ? '#ff3b4e' : '#22ff66'} />
+                <div style={{ display: 'flex', gap: 3 }}>
+                  {Array.from({ length: Math.max(maxArmor, armor) }).map((_, idx) => (
+                    <span
+                      key={idx}
+                      style={{
+                        width: 16,
+                        height: 8,
+                        display: 'inline-block',
+                        background: idx < armor ? (armor <= 1 ? 'var(--red)' : 'var(--green)') : 'rgba(255,255,255,0.12)'
+                      }}
+                    />
+                  ))}
+                </div>
+                <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-dim)' }}>
+                  {operator.name}
+                </span>
+              </div>
+              <button
+                className={skillCharge >= 3 && !isAnswered ? 'btn-primary pulse-green' : 'btn-secondary'}
+                disabled={skillCharge < 3 || isAnswered}
+                onClick={handleActivateSkill}
+                style={{ padding: '6px 10px', fontSize: 11 }}
+              >
+                <Zap size={13} />
+                {operator.skillTitle} ({skillCharge}/3)
+              </button>
+            </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--green)' }}>
                 TARGET INTEL // {currentQ.bankName}

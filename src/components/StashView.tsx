@@ -16,7 +16,7 @@ export const StashView: React.FC<Props> = ({ profile, onSellItem, onSellAllNonRe
   const redCount = profile.stash.filter((i) => i.rarity === 'red').length;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 380px', gap: 18 }}>
+    <div className="stash-grid">
       {/* Extracted Loot Gallery */}
       <div className="tac-panel">
         <div className="tac-panel-title">

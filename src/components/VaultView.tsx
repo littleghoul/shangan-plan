@@ -203,7 +203,7 @@ export const VaultView: React.FC<Props> = ({
 
                 {isOpen && (
                   <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.08)', fontSize: 13 }}>
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6, marginBottom: 10 }}>
+                    <div className="vault-options-grid">
                       {(['A', 'B', 'C', 'D'] as const).map((k) => (
                         <div
                           key={k}

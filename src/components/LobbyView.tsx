@@ -133,7 +133,7 @@ export const LobbyView: React.FC<Props> = ({
       </aside>
 
       {/* Right Hero & Mode Grid */}
-      <section style={{ display: 'flex', flexDirection: 'column' }}>
+      <section className="lobby-hero-col" style={{ display: 'flex', flexDirection: 'column' }}>
         <div className="hero-card">
           {!heroImgMissing && (
             <img
@@ -269,7 +269,7 @@ export const LobbyView: React.FC<Props> = ({
         </div>
 
         {/* Bottom Mini Stats */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginTop: 14 }}>
+        <div className="lobby-mini-stats">
           <div className="tac-panel" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
             <Trophy size={18} color="#f5b041" />
             <div>

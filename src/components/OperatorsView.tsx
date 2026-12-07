@@ -31,18 +31,20 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onUn
   const accPct = relatedStats.answered > 0 ? Math.round((relatedStats.correct / relatedStats.answered) * 100) : 0;
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 18 }}>
+    <div className="operators-grid">
       {/* Left Roster List */}
-      <div className="tac-panel" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="tac-panel">
         <div className="tac-panel-title">
           <span>特战干员名录 // 6 OPERATORS</span>
         </div>
+        <div className="operator-roster-list">
         {OPERATORS.map((item) => {
           const unlocked = profile.unlockedOperators.includes(item.id);
           const active = item.id === op.id;
           return (
             <button
               key={item.id}
+              className="operator-roster-btn"
               onClick={() => {
                 sfx.playTab();
                 setInspectId(item.id);
@@ -51,7 +53,7 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onUn
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '11px 12px',
+                padding: '10px 12px',
                 background: active ? 'rgba(34,255,102,0.14)' : 'rgba(255,255,255,0.02)',
                 border: active ? `1px solid ${item.accent}` : '1px solid var(--border-subtle)',
                 color: '#fff',
@@ -60,26 +62,27 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onUn
               }}
             >
               <div>
-                <div style={{ fontWeight: 800, fontSize: 14 }}>
-                  <span style={{ fontFamily: 'var(--font-mono)', color: item.accent, marginRight: 8 }}>{item.code}</span>
+                <div style={{ fontWeight: 800, fontSize: 13 }}>
+                  <span style={{ fontFamily: 'var(--font-mono)', color: item.accent, marginRight: 6 }}>{item.code}</span>
                   {item.name}
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--text-dim)', marginTop: 2 }}>{item.specialty}</div>
               </div>
               <div>
                 {profile.selectedOperatorId === item.id ? (
-                  <span style={{ fontSize: 11, color: 'var(--green)', fontFamily: 'var(--font-mono)' }}>出战中</span>
+                  <span style={{ fontSize: 10, color: 'var(--green)', fontFamily: 'var(--font-mono)' }}>出战</span>
                 ) : !unlocked ? (
-                  <Lock size={14} color="#8aa095" />
+                  <Lock size={13} color="#8aa095" />
                 ) : null}
               </div>
             </button>
           );
         })}
+        </div>
       </div>
 
       {/* Right Operator Spotlight */}
-      <div className="tac-panel" style={{ display: 'grid', gridTemplateColumns: '300px 1fr', gap: 24, alignItems: 'start' }}>
+      <div className="tac-panel operator-spotlight">
         <OperatorAvatar operator={op} height={390} />
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -91,7 +94,7 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onUn
             <p style={{ color: '#b7ccc0', fontSize: 14, fontStyle: 'italic', marginTop: 8 }}>“{op.quote}”</p>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div className="operator-skills-grid">
             <div style={{ padding: 14, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-subtle)' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--amber)', fontSize: 12, fontWeight: 700 }}>
                 <Sparkles size={14} /> 被动天赋 · {op.passiveTitle}

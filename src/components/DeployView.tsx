@@ -33,7 +33,7 @@ export const DeployView: React.FC<Props> = ({ profile, banks, selectedOperator, 
   };
 
   return (
-    <div style={{ display: 'grid', gridTemplateColumns: '1fr 360px', gap: 18 }}>
+    <div className="deploy-grid">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
         {/* Step 1: Zone Map Selection */}
         <div className="tac-panel">
@@ -41,7 +41,7 @@ export const DeployView: React.FC<Props> = ({ profile, banks, selectedOperator, 
             <span>01 // 选择空降战区（难度与爆率）</span>
             <span>SELECT EXTRACTION ZONE</span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+          <div className="zone-grid">
             {ZONE_MAPS.map((m) => {
               const active = m.id === zone.id;
               const diffColor =
@@ -139,7 +139,7 @@ export const DeployView: React.FC<Props> = ({ profile, banks, selectedOperator, 
             <span>02 // 选择交火题库弹药池</span>
             <span>QUESTION POOL</span>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10 }}>
+          <div className="bank-grid">
             <button
               onClick={() => {
                 sfx.playClick();
