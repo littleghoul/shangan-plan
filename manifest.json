@@ -1,0 +1,10 @@
+{
+  "name": "全能星途径 // OMNI STAR PATH",
+  "short_name": "全能星途径",
+  "description": "公考搜打撤战术刷题游戏",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#080b0a",
+  "theme_color": "#080b0a"
+}
