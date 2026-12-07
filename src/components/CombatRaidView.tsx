@@ -616,7 +616,7 @@ export const CombatRaidView: React.FC<Props> = ({
             )}
 
             {/* Options A/B/C/D */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 16 }}>
+            <div className="options-grid" style={{ marginTop: 14 }}>
               {(['A', 'B', 'C', 'D'] as const)
                 .filter((k) => Boolean(currentQ[k]))
                 .map((k) => {

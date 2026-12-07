@@ -195,7 +195,7 @@ export function App() {
 
   if (activeRaid) {
     return (
-      <div className="scanlines">
+      <div className="landscape-stage scanlines">
         <CombatRaidView
           zone={activeRaid.config.zone}
           operator={selectedOperator}
@@ -210,7 +210,7 @@ export function App() {
   }
 
   return (
-    <div className="app-shell scanlines">
+    <div className="landscape-stage app-shell scanlines">
       {!booted && <BootSequence onComplete={() => setBooted(true)} />}
 
       <TopNav
