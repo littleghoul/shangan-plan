@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, RotateCcw, Save, Settings, Upload, Volume2, X } from 'lucide-react';
+import { BarChart3, CloudDownload, Download, MessageSquarePlus, RotateCcw, Save, Settings, Upload, Volume2, X } from 'lucide-react';
 import { PlayerProfile } from '../types';
 import { DEFAULT_PROFILE } from '../utils/storage';
 import { sfx } from '../utils/sound';
@@ -7,10 +7,22 @@ import { sfx } from '../utils/sound';
 interface Props {
   profile: PlayerProfile;
   onUpdateProfile: (next: PlayerProfile) => void;
+  onOpenUpdate: () => void;
+  onOpenFeedback: () => void;
+  onOpenAnalytics: () => void;
+  hasUpdate: boolean;
   onClose: () => void;
 }
 
-export const SettingsModal: React.FC<Props> = ({ profile, onUpdateProfile, onClose }) => {
+export const SettingsModal: React.FC<Props> = ({
+  profile,
+  onUpdateProfile,
+  onOpenUpdate,
+  onOpenFeedback,
+  onOpenAnalytics,
+  hasUpdate,
+  onClose
+}) => {
   const [callsign, setCallsign] = useState(profile.callsign);
   const [examTarget, setExamTarget] = useState(profile.examTarget);
   const [examDate, setExamDate] = useState(profile.examDate);
@@ -80,6 +92,50 @@ export const SettingsModal: React.FC<Props> = ({ profile, onUpdateProfile, onClo
           </div>
           <button className="icon-btn" onClick={onClose}>
             <X size={16} />
+          </button>
+        </div>
+
+        {/* Quick System Tools: Update / Feedback / Analytics */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginBottom: 14 }}>
+          <button
+            className="btn-secondary"
+            style={{
+              padding: '9px 8px',
+              fontSize: 12,
+              borderColor: hasUpdate ? 'var(--amber)' : 'var(--green)',
+              color: hasUpdate ? 'var(--amber)' : 'var(--green)'
+            }}
+            onClick={() => {
+              sfx.playClick();
+              onClose();
+              onOpenUpdate();
+            }}
+          >
+            <CloudDownload size={14} /> {hasUpdate ? '发现新版' : '检查更新'}
+          </button>
+
+          <button
+            className="btn-secondary"
+            style={{ padding: '9px 8px', fontSize: 12 }}
+            onClick={() => {
+              sfx.playClick();
+              onClose();
+              onOpenFeedback();
+            }}
+          >
+            <MessageSquarePlus size={14} color="#22ff66" /> 意见反馈
+          </button>
+
+          <button
+            className="btn-secondary"
+            style={{ padding: '9px 8px', fontSize: 12 }}
+            onClick={() => {
+              sfx.playClick();
+              onClose();
+              onOpenAnalytics();
+            }}
+          >
+            <BarChart3 size={14} color="#38bdf8" /> 数据汇总
           </button>
         </div>
 

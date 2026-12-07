@@ -1,5 +1,5 @@
 import React from 'react';
-import { BarChart3, CloudDownload, Crosshair, Database, KeyRound, Maximize2, MessageSquarePlus, Package, Settings, Shield, Users, Volume2, VolumeX } from 'lucide-react';
+import { Crosshair, Database, KeyRound, Package, Settings, Shield, Users, Volume2, VolumeX } from 'lucide-react';
 import { NavTab, PlayerProfile } from '../types';
 import { sfx } from '../utils/sound';
 
@@ -10,9 +10,6 @@ interface Props {
   onToggleSound: () => void;
   onOpenArchive: () => void;
   onOpenSettings: () => void;
-  onOpenUpdate: () => void;
-  onOpenAnalytics: () => void;
-  onOpenFeedback: () => void;
   hasUpdate: boolean;
 }
 
@@ -31,28 +28,8 @@ export const TopNav: React.FC<Props> = ({
   onToggleSound,
   onOpenArchive,
   onOpenSettings,
-  onOpenUpdate,
-  onOpenAnalytics,
-  onOpenFeedback,
   hasUpdate
 }) => {
-  const handleFullscreen = async () => {
-    sfx.playClick();
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-        const orient = screen.orientation as unknown as { lock?: (mode: string) => Promise<void> };
-        if (orient?.lock) {
-          await orient.lock('landscape').catch(() => {});
-        }
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // Ignore on browsers that disallow fullscreen API (e.g. iOS Safari)
-    }
-  };
-
   return (
     <header className="top-nav">
       <div className="brand">
@@ -82,59 +59,6 @@ export const TopNav: React.FC<Props> = ({
       <div className="nav-status">
         <button
           className="icon-btn"
-          style={{
-            position: 'relative',
-            borderColor: hasUpdate ? 'var(--amber)' : 'var(--green)',
-            color: hasUpdate ? 'var(--amber)' : 'var(--green)',
-            background: hasUpdate ? 'rgba(245,176,65,0.16)' : 'rgba(34,255,102,0.1)',
-            fontWeight: 700
-          }}
-          onClick={() => {
-            sfx.playClick();
-            onOpenUpdate();
-          }}
-          title="在线检查并同步最新版本"
-        >
-          <CloudDownload size={13} />
-          <span>{hasUpdate ? '发现更新' : '检查更新'}</span>
-          {hasUpdate && (
-            <span
-              style={{
-                width: 7,
-                height: 7,
-                borderRadius: '50%',
-                background: 'var(--red)',
-                boxShadow: '0 0 8px var(--red)'
-              }}
-            />
-          )}
-        </button>
-
-        <button
-          className="icon-btn"
-          onClick={() => {
-            sfx.playClick();
-            onOpenFeedback();
-          }}
-          title="意见反馈（添加微信 qnxtj-）"
-        >
-          <MessageSquarePlus size={13} color="#22ff66" />
-          <span className="archive-label">意见反馈</span>
-        </button>
-
-        <button
-          className="icon-btn"
-          onClick={() => {
-            sfx.playClick();
-            onOpenAnalytics();
-          }}
-          title="全网实时数据看板（装机/DAU/刷题量）"
-        >
-          <BarChart3 size={13} color="#38bdf8" />
-        </button>
-
-        <button
-          className="icon-btn"
           onClick={() => {
             sfx.playClick();
             onOpenArchive();
@@ -149,19 +73,30 @@ export const TopNav: React.FC<Props> = ({
           {profile.soundEnabled ? <Volume2 size={13} color="#22ff66" /> : <VolumeX size={13} />}
         </button>
 
-        <button className="icon-btn" onClick={handleFullscreen} title="全屏横屏模式">
-          <Maximize2 size={13} />
-        </button>
-
         <button
           className="icon-btn"
+          style={{ position: 'relative' }}
           onClick={() => {
             sfx.playClick();
             onOpenSettings();
           }}
-          title="装备配置与存档管理"
+          title="设置 · 检查更新 · 意见反馈 · 数据汇总"
         >
           <Settings size={13} />
+          {hasUpdate && (
+            <span
+              style={{
+                position: 'absolute',
+                top: 2,
+                right: 2,
+                width: 6,
+                height: 6,
+                borderRadius: '50%',
+                background: 'var(--red)',
+                boxShadow: '0 0 6px var(--red)'
+              }}
+            />
+          )}
         </button>
 
         <div className="stat-pill gold" title="小星币余额">

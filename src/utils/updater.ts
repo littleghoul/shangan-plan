@@ -1,5 +1,5 @@
-export const CURRENT_APP_VERSION = '2.6.0';
-export const CURRENT_BUILD_ID = '20261207-2048';
+export const CURRENT_APP_VERSION = '2.6.1';
+export const CURRENT_BUILD_ID = '20261207-2052';
 
 export interface UpdateCheckResult {
   hasUpdate: boolean;

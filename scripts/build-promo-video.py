@@ -10,9 +10,9 @@ ASSETS = os.path.join(ROOT, "public", "assets")
 WORK = os.path.join(ROOT, "promo_build_v2")
 os.makedirs(WORK, exist_ok=True)
 
-OUT_MP4 = os.path.join(ROOT, "quanneng-xingtu-promo-v3.mp4")
+OUT_MP4 = os.path.join(ROOT, "quanneng-xingtu-promo-v4.mp4")
 
-SHOT_LOBBY = r"C:\Users\yongf\.gemini\antigravity\brain\684ad5f7-6711-472b-be5a-65ce7b9a0629\browser_sandbox\screenshots\step_4_shot_1.png"
+SHOT_LOBBY = r"C:\Users\yongf\.gemini\antigravity\brain\c58a3f90-ba2e-472e-8776-c50e2ab69883\browser_sandbox\screenshots\step_4_shot_1.png"
 SHOT_DEPLOY = r"C:\Users\yongf\.gemini\antigravity\brain\684ad5f7-6711-472b-be5a-65ce7b9a0629\browser_sandbox\screenshots\step_6_shot_1.png"
 SHOT_COMBAT = r"C:\Users\yongf\.gemini\antigravity\brain\684ad5f7-6711-472b-be5a-65ce7b9a0629\browser_sandbox\screenshots\step_10_shot_1.png"
 SHOT_OPERATORS = r"C:\Users\yongf\.gemini\antigravity\brain\dcfbd71e-5f8f-4641-98f9-56453524b557\browser_sandbox\screenshots\step_6_shot_1_operators.png"
@@ -107,9 +107,9 @@ SCENES = [
     },
     {
         "id": "s6_vault_cta",
-        "text": "题库仓库支持全量搜索、错题本、收藏，还能一键导入专属题库！安卓和网页双端免费热更新，评论区扣一领取！",
+        "text": "题库仓库支持全量搜索、错题本、收藏，还能一键导入专属题库！安卓和网页双端免费畅玩，支持在线热更新与意见反馈，快来体验全能星途径吧！",
         "caption": "1,830 题库检索 · 支持自定义导入",
-        "sub": "安卓 APK & 网页双端热更新 · 评论区扣 1 免费领",
+        "sub": "安卓 APK & 网页双端免费畅玩 · 支持在线热更新",
         "tag": "FEATURE 06 // 题库",
         "label": "实机演示 · 1,830 题库仓库",
         "border": PURPLE,
@@ -275,14 +275,14 @@ def draw_hud_chrome(frame: Image.Image, caption: str, sub: str, tag: str, t_glob
     draw.rectangle((42, y_box, 58, y_box + 175), fill=GREEN)
     if show_cta_pill:
         cta_col = GREEN if int(t_global * 4) % 2 == 0 else (72, 255, 130)
-        draw.rectangle((140, y_box + 18, W - 140, y_box + 94), fill=cta_col)
-        draw_centered(draw, "评论区扣 1 领取安卓 APK & 网页版", y_box + 34, font(38, True), (5, 14, 8), shadow=False)
-        draw_centered(draw, "支持在线热更新 · 内置 1,830 道真题 · 永久免费", y_box + 114, font(30, False), WHITE)
+        draw.rectangle((120, y_box + 18, W - 120, y_box + 94), fill=cta_col)
+        draw_centered(draw, "全能星途径 · 安卓 & 网页双端畅玩", y_box + 34, font(38, True), (5, 14, 8), shadow=False)
+        draw_centered(draw, "支持在线热更新 · 内置 1,830 道真题 · 欢迎反馈建议", y_box + 114, font(29, False), WHITE)
     else:
         draw_centered(draw, caption, y_box + 28, font(46, True), GREEN)
         draw_centered(draw, sub, y_box + 104, font(30, False), WHITE)
 
-    draw_centered(draw, "全能星途径 v2.5 · 安卓横屏全屏 / 网页双端同步", H - 205, font(25, True), (170, 210, 188, 210))
+    draw_centered(draw, "全能星途径 v2.6 · 安卓横屏全屏 / 网页双端同步", H - 205, font(25, True), (170, 210, 188, 210))
 
 
 def main():

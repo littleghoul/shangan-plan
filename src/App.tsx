@@ -316,9 +316,6 @@ export function App() {
         onToggleSound={() => setProfile((p) => ({ ...p, soundEnabled: !p.soundEnabled }))}
         onOpenArchive={() => setShowArchive(true)}
         onOpenSettings={() => setShowSettings(true)}
-        onOpenUpdate={() => setShowUpdate(true)}
-        onOpenAnalytics={() => setShowAnalytics(true)}
-        onOpenFeedback={() => setShowFeedback(true)}
         hasUpdate={hasUpdate}
       />
 
@@ -493,6 +490,10 @@ export function App() {
         <SettingsModal
           profile={profile}
           onUpdateProfile={(next) => setProfile(next)}
+          onOpenUpdate={() => setShowUpdate(true)}
+          onOpenFeedback={() => setShowFeedback(true)}
+          onOpenAnalytics={() => setShowAnalytics(true)}
+          hasUpdate={hasUpdate}
           onClose={() => setShowSettings(false)}
         />
       )}
