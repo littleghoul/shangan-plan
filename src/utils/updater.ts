@@ -1,5 +1,7 @@
-export const CURRENT_APP_VERSION = '2.6.1';
-export const CURRENT_BUILD_ID = '20261207-2052';
+import release from '../../public/version.json';
+
+export const CURRENT_APP_VERSION = release.version;
+export const CURRENT_BUILD_ID = release.build;
 
 export interface UpdateCheckResult {
   hasUpdate: boolean;
