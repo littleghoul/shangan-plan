@@ -8,10 +8,11 @@ import { OperatorAvatar } from './OperatorAvatar';
 interface Props {
   profile: PlayerProfile;
   onSelectOperator: (id: string) => void;
+  onConfirmAndReturn: (id: string) => void;
   onUnlockOperator: (id: string, cost: number) => void;
 }
 
-export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onUnlockOperator }) => {
+export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onConfirmAndReturn, onUnlockOperator }) => {
   const [inspectId, setInspectId] = useState(profile.selectedOperatorId);
   const op = OPERATORS.find((o) => o.id === inspectId) || OPERATORS[0];
   const isUnlocked = profile.unlockedOperators.includes(op.id);
@@ -122,19 +123,31 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onUn
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 12, marginTop: 6 }}>
+          <div style={{ display: 'flex', gap: 10, marginTop: 6, flexWrap: 'wrap' }}>
             {isUnlocked ? (
-              <button
-                className="btn-primary"
-                disabled={isSelected}
-                onClick={() => {
-                  sfx.playSkill();
-                  onSelectOperator(op.id);
-                }}
-              >
-                <Check size={16} />
-                {isSelected ? '当前已设为出战干员' : `指派 ${op.name} 出战`}
-              </button>
+              <>
+                <button
+                  className="btn-primary pulse-green"
+                  onClick={() => {
+                    sfx.playSkill();
+                    onConfirmAndReturn(op.id);
+                  }}
+                >
+                  <Check size={16} />
+                  {isSelected ? '确认出战并返回大厅' : `确认切换 ${op.name} 并返回`}
+                </button>
+                {!isSelected && (
+                  <button
+                    className="btn-secondary"
+                    onClick={() => {
+                      sfx.playClick();
+                      onSelectOperator(op.id);
+                    }}
+                  >
+                    仅设为出战
+                  </button>
+                )}
+              </>
             ) : (
               <button
                 className="btn-primary"
@@ -145,7 +158,7 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onUn
                 }}
               >
                 <Lock size={15} />
-                消耗 {op.unlockCost} 哈夫币招募干员
+                消耗 {op.unlockCost} 小星币招募干员
               </button>
             )}
           </div>

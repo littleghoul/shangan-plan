@@ -780,7 +780,7 @@ export const CombatRaidView: React.FC<Props> = ({
             <h2 style={{ fontSize: 26, fontWeight: 900, marginTop: 6 }}>撤离点已开放！</h2>
             <p style={{ fontSize: 13, color: 'var(--text-dim)', marginTop: 8, lineHeight: 1.6 }}>
               当前你携带有 <strong style={{ color: 'var(--amber)' }}>{safeBox.length + backpack.length}</strong> 件物资（总估值{' '}
-              <strong style={{ color: 'var(--amber)' }}>{totalBagValue} 哈夫币</strong>），剩余护甲{' '}
+              <strong style={{ color: 'var(--amber)' }}>{totalBagValue} 小星币</strong>），剩余护甲{' '}
               <strong style={{ color: 'var(--green)' }}>{armor} 格</strong>。
             </p>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>

@@ -48,6 +48,7 @@ export function App() {
   // Map rotated-portrait physical touch drag (clientX) to vertical scrollTop so swiping works natively
   useEffect(() => {
     let activeScroller: HTMLElement | null = null;
+    let startX = 0;
     let lastX = 0;
     let moved = false;
 
@@ -57,21 +58,23 @@ export function App() {
       let el = target instanceof HTMLElement ? target : null;
       while (el) {
         if (
+          el.classList.contains('vault-list') ||
           el.classList.contains('main-content') ||
           el.classList.contains('combat-body') ||
           el.classList.contains('modal-card')
         ) {
-          return el;
+          if (el.scrollHeight > el.clientHeight + 2) return el;
         }
         el = el.parentElement;
       }
-      return null;
+      return document.querySelector('.main-content') as HTMLElement | null;
     };
 
     const onTouchStart = (e: TouchEvent) => {
       if (!isRotatedPortrait() || e.touches.length !== 1) return;
       activeScroller = findScrollable(e.target);
-      lastX = e.touches[0].clientX;
+      startX = e.touches[0].clientX;
+      lastX = startX;
       moved = false;
     };
 
@@ -79,9 +82,9 @@ export function App() {
       if (!activeScroller || !isRotatedPortrait() || e.touches.length !== 1) return;
       const curX = e.touches[0].clientX;
       const dx = curX - lastX;
-      if (Math.abs(dx) > 4 || moved) {
+      if (Math.abs(curX - startX) > 6 || moved) {
         moved = true;
-        activeScroller.scrollTop += dx;
+        activeScroller.scrollTop += dx * 1.35;
         lastX = curX;
         e.preventDefault();
       }
@@ -349,6 +352,10 @@ export function App() {
           <OperatorsView
             profile={profile}
             onSelectOperator={(id) => setProfile((p) => ({ ...p, selectedOperatorId: id }))}
+            onConfirmAndReturn={(id) => {
+              setProfile((p) => ({ ...p, selectedOperatorId: id }));
+              setActiveTab('lobby');
+            }}
             onUnlockOperator={(id, cost) =>
               setProfile((p) =>
                 p.hafuCoins >= cost && !p.unlockedOperators.includes(id)

@@ -152,7 +152,7 @@ export const VaultView: React.FC<Props> = ({
       </div>
 
       {/* Question List */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div className="vault-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {filtered.length === 0 ? (
           <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)' }}>没有匹配的题目记录。</div>
         ) : (

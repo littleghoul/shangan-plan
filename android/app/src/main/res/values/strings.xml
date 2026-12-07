@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">全能星途径</string>
+    <string name="title_activity_main">全能星途径</string>
+    <string name="package_name">com.quanneng.starpath</string>
+    <string name="custom_url_scheme">com.quanneng.starpath</string>
+</resources>

@@ -21,7 +21,7 @@ export const StashView: React.FC<Props> = ({ profile, onSellItem, onSellAllNonRe
       <div className="tac-panel">
         <div className="tac-panel-title">
           <span>战利品陈列馆 // EXTRACTED STASH ({profile.stash.length} 件)</span>
-          <span style={{ color: 'var(--amber)' }}>总估值 {totalStashVal} 哈夫币 · 大红 {redCount} 件</span>
+          <span style={{ color: 'var(--amber)' }}>总估值 {totalStashVal} 小星币 · 大红 {redCount} 件</span>
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
@@ -102,7 +102,7 @@ export const StashView: React.FC<Props> = ({ profile, onSellItem, onSellAllNonRe
           <ShoppingCart size={14} />
         </div>
         <div style={{ fontSize: 12, color: 'var(--text-dim)', marginBottom: 14 }}>
-          用哈夫币采购战前装备，高危战区「航天基地」建议必带防弹插板与安全箱扩容卡！
+          用小星币采购战前装备，高危战区「航天基地」建议必带防弹插板与安全箱扩容卡！
         </div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -139,7 +139,7 @@ export const StashView: React.FC<Props> = ({ profile, onSellItem, onSellAllNonRe
                     onBuySupply(s.id, s.cost);
                   }}
                 >
-                  购买补给 · {s.cost} 哈夫币
+                  购买补给 · {s.cost} 小星币
                 </button>
               </div>
             );

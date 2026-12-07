@@ -221,7 +221,7 @@ export const DeployView: React.FC<Props> = ({ profile, banks, selectedOperator, 
           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginBottom: 6 }}>
             <span style={{ color: 'var(--text-dim)' }}>{zone.name} · 战备费</span>
             <span style={{ fontFamily: 'var(--font-mono)', color: canAffordEntry ? 'var(--amber)' : 'var(--red)', fontWeight: 700 }}>
-              {zone.entryFee} 哈夫币
+              {zone.entryFee} 小星币
             </span>
           </div>
 

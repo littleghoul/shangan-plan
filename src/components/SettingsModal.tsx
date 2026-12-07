@@ -54,7 +54,7 @@ export const SettingsModal: React.FC<Props> = ({ profile, onUpdateProfile, onClo
       setMsg('存档恢复成功！');
     } catch {
       sfx.playDenied();
-      setMsg('导入失败：请选择之前导出的《上岸计划》存档 JSON。');
+      setMsg('导入失败：请选择之前导出的《全能星途径》存档 JSON。');
     }
     e.target.value = '';
   };

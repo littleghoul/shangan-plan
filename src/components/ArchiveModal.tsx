@@ -30,7 +30,7 @@ export const ArchiveModal: React.FC<Props> = ({ redeemedCodes, onRedeem, onClose
     }
     sfx.playExtract();
     onRedeem(key, reward.coins);
-    setStatus({ type: 'ok', msg: `ACCESS GRANTED · 解锁【${reward.label}】，获得 +${reward.coins} 哈夫币！` });
+    setStatus({ type: 'ok', msg: `ACCESS GRANTED · 解锁【${reward.label}】，获得 +${reward.coins} 小星币！` });
     setInput('');
   };
 
@@ -50,7 +50,7 @@ export const ArchiveModal: React.FC<Props> = ({ redeemedCodes, onRedeem, onClose
         </div>
 
         <p style={{ fontSize: 13, color: 'var(--text-dim)', marginBottom: 16 }}>
-          输入高密级通行密钥领取哈夫币空投补贴。内置首发彩蛋码：
+          输入高密级通行密钥领取小星币空投补贴。内置首发彩蛋码：
           <code style={{ color: 'var(--green)', marginLeft: 6 }}>SHANGAN2026</code>、
           <code style={{ color: 'var(--amber)', marginLeft: 4 }}>DELTA666</code>、
           <code style={{ color: 'var(--blue)', marginLeft: 4 }}>KAOZONG888</code>

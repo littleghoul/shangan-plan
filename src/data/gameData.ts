@@ -10,7 +10,7 @@ export const OPERATORS: Operator[] = [
     bankIds: ['logic_filling'],
     quote: '语境不会撒谎，每一个空位都有唯一的战术坐标。',
     passiveTitle: '语感锁定',
-    passiveDesc: '逻辑填空题答对时，额外获得 +20% 哈夫币加成。',
+    passiveDesc: '逻辑填空题答对时，额外获得 +20% 小星币加成。',
     skillTitle: '双项排除',
     skillDesc: '立即锁定并排除 2 个错误干扰选项。',
     skillType: 'eliminate2',
@@ -95,7 +95,7 @@ export const OPERATORS: Operator[] = [
     bankIds: ['community_worker', 'preschool_edu'],
     quote: '守住底线，稳扎稳打，把每一位战友安全送上岸。',
     passiveTitle: '稳健后勤',
-    passiveDesc: '每次成功撤离额外奖励 80 哈夫币与 20 行动经验。',
+    passiveDesc: '每次成功撤离额外奖励 80 小星币与 20 行动经验。',
     skillTitle: '护甲急救',
     skillDesc: '立即修复 1 格受损防弹护甲并补充 10 秒倒计时。',
     skillType: 'healArmor',
@@ -203,7 +203,7 @@ export const LOOT_POOL: LootItem[] = [
 ];
 
 export const SECRET_CODES: Record<string, { coins: number; label: string }> = {
-  SHANGAN2026: { coins: 300, label: '上岸计划首发补给包' },
+  SHANGAN2026: { coins: 300, label: '全能星途径首发补给包' },
   DELTA666: { coins: 200, label: '三角洲战术空投' },
   KAOZONG888: { coins: 500, label: '航天基地机密补贴' },
   HUASHENG13: { coins: 260, label: '老兵致敬补给箱' }

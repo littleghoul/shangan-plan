@@ -196,7 +196,7 @@ export const LobbyView: React.FC<Props> = ({
               <KeyRound size={14} /> 机密档案
             </div>
             <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 3 }}>
-              密钥领哈夫币
+              密钥领小星币
             </div>
           </button>
         </div>
@@ -246,7 +246,7 @@ export const LobbyView: React.FC<Props> = ({
             {daysLeft !== null && daysLeft >= 0 ? ` · 倒计时 ${daysLeft} 天` : ''}
           </div>
           <h1 style={{ fontSize: 28, fontWeight: 900, letterSpacing: 2, color: '#fff', marginTop: 8, lineHeight: 1.15 }}>
-            上岸计划
+            全能星途径
           </h1>
           <div style={{ fontSize: 12, color: '#b7ccc0', marginTop: 6, lineHeight: 1.55 }}>
             答对开箱摸大红 · 3 连击触发火力全开 · 每 5 题博弈撤离。
@@ -302,7 +302,7 @@ export const LobbyView: React.FC<Props> = ({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
               <div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--green)' }}>DAILY OPS // 每日战备任务</div>
-                <h3 style={{ fontSize: 18, fontWeight: 900, marginTop: 2 }}>完成任务领哈夫币</h3>
+                <h3 style={{ fontSize: 18, fontWeight: 900, marginTop: 2 }}>完成任务领小星币</h3>
               </div>
               <button className="icon-btn" onClick={() => setDrawer('none')}>
                 <X size={16} />
@@ -327,24 +327,35 @@ export const LobbyView: React.FC<Props> = ({
                     <div>
                       <div style={{ fontWeight: 700, fontSize: 13 }}>{q.title}</div>
                       <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: 2 }}>
-                        进度 {q.cur}/{q.target} · 奖励 +{q.reward} 哈夫币
+                        进度 {q.cur}/{q.target} · 奖励 +{q.reward} 小星币
                       </div>
                     </div>
                     {claimed ? (
                       <span style={{ color: 'var(--text-muted)', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
                         <CheckCircle2 size={14} /> 已领
                       </span>
-                    ) : (
+                    ) : done ? (
                       <button
-                        className={done ? 'btn-primary' : 'btn-secondary'}
-                        disabled={!done}
+                        className="btn-primary"
                         style={{ padding: '6px 12px', fontSize: 12 }}
                         onClick={() => {
                           sfx.playExtract();
                           onClaimQuest(q.id, q.reward);
                         }}
                       >
-                        {done ? '领取奖励' : '进行中'}
+                        领取奖励
+                      </button>
+                    ) : (
+                      <button
+                        className="btn-secondary"
+                        style={{ padding: '6px 12px', fontSize: 12, borderColor: 'var(--green)', color: 'var(--green)' }}
+                        onClick={() => {
+                          sfx.playClick();
+                          setDrawer('none');
+                          onNavigate('deploy');
+                        }}
+                      >
+                        去完成 →
                       </button>
                     )}
                   </div>

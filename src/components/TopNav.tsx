@@ -43,8 +43,8 @@ export const TopNav: React.FC<Props> = ({ activeTab, onSelectTab, profile, onTog
       <div className="brand">
         <div className="brand-tri" />
         <div>
-          <div className="brand-title">上岸计划</div>
-          <div className="brand-sub">SHANGAN PLAN // V2.1</div>
+          <div className="brand-title">全能星途径</div>
+          <div className="brand-sub">OMNI STAR PATH // V2.3</div>
         </div>
       </div>
 
@@ -96,7 +96,7 @@ export const TopNav: React.FC<Props> = ({ activeTab, onSelectTab, profile, onTog
           <Settings size={13} />
         </button>
 
-        <div className="stat-pill gold" title="哈夫币余额">
+        <div className="stat-pill gold" title="小星币余额">
           <span>●</span>
           <span>{profile.hafuCoins}</span>
         </div>
