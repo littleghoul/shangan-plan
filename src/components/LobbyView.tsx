@@ -1,5 +1,17 @@
 import React, { useState } from 'react';
-import { ArrowRight, CalendarCheck, CheckCircle2, Crosshair, Flame, KeyRound, Package, RotateCcw, ShieldAlert, Trophy } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  CalendarCheck,
+  CheckCircle2,
+  ClipboardList,
+  Crosshair,
+  Flame,
+  KeyRound,
+  Package,
+  RotateCcw,
+  X
+} from 'lucide-react';
 import { BankManifestItem, NavTab, Operator, PlayerProfile } from '../types';
 import { MOTTO_LIST } from '../data/gameData';
 import { sfx } from '../utils/sound';
@@ -31,16 +43,19 @@ export const LobbyView: React.FC<Props> = ({
 }) => {
   const [heroImgMissing, setHeroImgMissing] = useState(false);
   const [mottoIdx, setMottoIdx] = useState(0);
+  const [drawer, setDrawer] = useState<'none' | 'quests' | 'mastery'>('none');
 
   const today = getTodayKey();
   const checkedInToday = profile.lastCheckInDate === today;
   const claimedToday = profile.claimedQuestsDate === today ? profile.claimedQuestIds : [];
 
+  const accuracy =
+    profile.totalAnswered > 0 ? Math.round((profile.totalCorrect / profile.totalAnswered) * 100) : 0;
+
   const daysLeft = (() => {
     const target = new Date(profile.examDate);
     if (Number.isNaN(target.getTime())) return null;
-    const diff = Math.ceil((target.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
-    return diff;
+    return Math.ceil((target.getTime() - Date.now()) / (1000 * 60 * 60 * 24));
   })();
 
   const dailyQuests = [
@@ -49,16 +64,26 @@ export const LobbyView: React.FC<Props> = ({
     { id: 'q_ext1', title: '成功撤离 1 次', cur: Math.min(1, profile.todayExtracted), target: 1, reward: 120 }
   ];
 
-  const accuracy =
-    profile.totalAnswered > 0 ? Math.round((profile.totalCorrect / profile.totalAnswered) * 100) : 0;
+  const claimableCount = dailyQuests.filter((q) => q.cur >= q.target && !claimedToday.includes(q.id)).length;
 
   return (
-    <div className="lobby-grid">
-      {/* Left Combat Telemetry Column */}
-      <aside style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-        <div className="tac-panel">
-          <div className="tac-panel-title">
-            <span>行动基地 // TELEMETRY</span>
+    <div className="single-screen-lobby">
+      {/* Full-bleed Tactical Command Bunker Background */}
+      {!heroImgMissing && (
+        <img
+          src="./assets/backgrounds/bg-lobby-hero.jpg"
+          alt=""
+          className="lobby-full-bg"
+          onError={() => setHeroImgMissing(true)}
+        />
+      )}
+      <div className="lobby-full-vignette" />
+
+      {/* Left Compact HUD Column */}
+      <div className="lobby-left-hud">
+        <div className="tac-panel" style={{ padding: '10px 12px' }}>
+          <div className="tac-panel-title" style={{ marginBottom: 6 }}>
+            <span>行动战绩 // STATS</span>
             <button
               onClick={() => {
                 if (!checkedInToday) {
@@ -68,335 +93,303 @@ export const LobbyView: React.FC<Props> = ({
               }}
               disabled={checkedInToday}
               style={{
-                background: checkedInToday ? 'rgba(255,255,255,0.05)' : 'rgba(34,255,102,0.16)',
+                background: checkedInToday ? 'rgba(255,255,255,0.05)' : 'rgba(34,255,102,0.18)',
                 border: checkedInToday ? '1px solid var(--border-subtle)' : '1px solid var(--green)',
                 color: checkedInToday ? 'var(--text-muted)' : 'var(--green)',
-                padding: '3px 8px',
-                fontSize: 11,
+                padding: '2px 7px',
+                fontSize: 10,
                 cursor: checkedInToday ? 'default' : 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 4
               }}
             >
-              <CalendarCheck size={12} />
-              {checkedInToday ? '今日已打卡' : '每日打卡 +60币'}
+              <CalendarCheck size={11} />
+              {checkedInToday ? '已打卡' : '打卡 +60'}
             </button>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 14 }}>
-            <div style={{ background: 'rgba(34,255,102,0.06)', border: '1px solid var(--border-subtle)', padding: 12 }}>
-              <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>今日战功</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 26, fontWeight: 800, color: 'var(--green)' }}>
-                {String(profile.todayMerit).padStart(3, '0')}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6, textAlign: 'center' }}>
+            <div style={{ background: 'rgba(34,255,102,0.08)', padding: '6px 4px', border: '1px solid var(--border-subtle)' }}>
+              <div style={{ fontSize: 10, color: 'var(--text-dim)' }}>今日战功</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 900, color: 'var(--green)' }}>
+                {profile.todayMerit}
               </div>
             </div>
-            <div style={{ background: 'rgba(245,176,65,0.06)', border: '1px solid rgba(245,176,65,0.25)', padding: 12 }}>
-              <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>成功撤离</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 26, fontWeight: 800, color: 'var(--amber)' }}>
-                {String(profile.totalExtractions).padStart(2, '0')} 次
+            <div style={{ background: 'rgba(245,176,65,0.08)', padding: '6px 4px', border: '1px solid rgba(245,176,65,0.25)' }}>
+              <div style={{ fontSize: 10, color: 'var(--text-dim)' }}>成功撤离</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 900, color: 'var(--amber)' }}>
+                {profile.totalExtractions}
               </div>
             </div>
-          </div>
-
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: 'var(--text-dim)', marginBottom: 6 }}>
-            <span>累计命中率</span>
-            <span style={{ color: '#fff', fontFamily: 'var(--font-mono)' }}>
-              {accuracy}% ({profile.totalCorrect}/{profile.totalAnswered})
-            </span>
-          </div>
-          <div className="bar-track" style={{ marginBottom: 14 }}>
-            <div className="bar-fill" style={{ width: `${accuracy}%` }} />
-          </div>
-
-          <div style={{ fontSize: 11, color: 'var(--green)', fontFamily: 'var(--font-mono)', marginBottom: 8 }}>
-            重点模块掌握度 // {banks.length} 大战区题库
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {banks.slice(0, 6).map((b) => {
-              const st = profile.bankStats[b.id];
-              const pct = st && st.answered > 0 ? Math.round((st.correct / st.answered) * 100) : 0;
-              return (
-                <div key={b.id}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 3 }}>
-                    <span style={{ color: 'var(--text-main)' }}>{b.shortName}</span>
-                    <span style={{ fontFamily: 'var(--font-mono)', color: pct > 0 ? 'var(--green)' : 'var(--text-muted)' }}>
-                      {pct}% · {b.count}题
-                    </span>
-                  </div>
-                  <div className="bar-track" style={{ height: 4 }}>
-                    <div className="bar-fill" style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* Active Operator Card */}
-        <div className="tac-panel">
-          <div className="tac-panel-title">
-            <span>当前出战干员</span>
-            <button
-              onClick={() => {
-                sfx.playClick();
-                onNavigate('operators');
-              }}
-              style={{ background: 'none', border: 'none', color: 'var(--green)', cursor: 'pointer', fontSize: 11 }}
-            >
-              切换 →
-            </button>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '92px 1fr', gap: 12, alignItems: 'center' }}>
-            <OperatorAvatar operator={selectedOperator} height={110} compact />
-            <div>
-              <div style={{ fontSize: 16, fontWeight: 800, color: '#fff' }}>
-                {selectedOperator.name}{' '}
-                <span style={{ fontSize: 11, color: selectedOperator.accent, fontFamily: 'var(--font-mono)' }}>
-                  {selectedOperator.code}
-                </span>
-              </div>
-              <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 2 }}>
-                {selectedOperator.role} · {selectedOperator.specialty}
-              </div>
-              <div
-                style={{
-                  marginTop: 8,
-                  padding: '5px 8px',
-                  background: 'rgba(34,255,102,0.08)',
-                  borderLeft: `2px solid ${selectedOperator.accent}`,
-                  fontSize: 11,
-                  color: '#cde7d8'
-                }}
-              >
-                主动技能：{selectedOperator.skillTitle}
+            <div style={{ background: 'rgba(56,189,248,0.08)', padding: '6px 4px', border: '1px solid rgba(56,189,248,0.25)' }}>
+              <div style={{ fontSize: 10, color: 'var(--text-dim)' }}>命中率</div>
+              <div style={{ fontFamily: 'var(--font-mono)', fontSize: 16, fontWeight: 900, color: 'var(--blue)' }}>
+                {accuracy}%
               </div>
             </div>
           </div>
         </div>
-      </aside>
 
-      {/* Right Hero & Mode Grid */}
-      <section className="lobby-hero-col" style={{ display: 'flex', flexDirection: 'column' }}>
-        <div className="hero-card">
-          {!heroImgMissing && (
-            <img
-              src="./assets/backgrounds/bg-lobby-hero.jpg"
-              alt="上岸计划行动基地"
-              className="hero-bg-media"
-              onError={() => setHeroImgMissing(true)}
-            />
-          )}
-          <div className="hero-overlay" />
-
-          <div className="hero-content">
-            <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, padding: '4px 10px', background: 'rgba(34,255,102,0.14)', border: '1px solid var(--border-strong)', fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--green)', marginBottom: 12 }}>
-              <Flame size={13} />
-              公考搜打撤战术模拟 · 已接入 {totalQuestions} 道真实题库
-            </div>
-            <h1 style={{ fontSize: 34, fontWeight: 900, letterSpacing: 3, color: '#fff', lineHeight: 1.2 }}>
-              上岸计划 · 搜打撤行动
-            </h1>
-            <p style={{ color: '#b7ccc0', fontSize: 14, lineHeight: 1.7, marginTop: 10 }}>
-              每答对一题即完成一次精准击杀并开箱摸金；连击充能释放干员战术技能；每 5 题开放撤离点——见好就收安全带出大红，还是深入高危区博弈翻倍收益，由你决定！
-            </p>
-          </div>
-
-          <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexWrap: 'wrap', gap: 12, marginTop: 20 }}>
-            <button
-              className="btn-primary pulse-green"
-              onClick={() => {
-                sfx.playClick();
-                onNavigate('deploy');
-              }}
-            >
-              <Crosshair size={16} />
-              出击配装 · 进入战区
-              <ArrowRight size={16} />
-            </button>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                sfx.playClick();
-                onQuickDeploy('patrol');
-              }}
-            >
-              快速部署（零号大坝）
-            </button>
-            <button
-              className="btn-secondary"
-              onClick={() => {
-                sfx.playClick();
-                setMottoIdx((i) => (i + 1) % MOTTO_LIST.length);
-              }}
-            >
-              战术播报
-            </button>
-          </div>
-        </div>
-
-        {/* Tactical Voice Banner */}
-        <div
-          style={{
-            marginTop: 12,
-            padding: '10px 14px',
-            background: 'rgba(34,255,102,0.06)',
-            border: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontSize: 13,
-            color: '#c8dfd2'
-          }}
-        >
-          <span>
-            <strong style={{ color: 'var(--green)', fontFamily: 'var(--font-mono)', marginRight: 8 }}>[HQ RADIO]</strong>
-            “{MOTTO_LIST[mottoIdx]}”
-          </span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--amber)' }}>
-            {profile.examTarget}
-            {daysLeft !== null && daysLeft >= 0 ? ` · 倒计时 ${daysLeft} 天` : ''}
-          </span>
-        </div>
-
-        {/* Daily Tactical Quests */}
-        <div className="tac-panel" style={{ marginTop: 12, padding: 14 }}>
-          <div className="tac-panel-title" style={{ marginBottom: 10 }}>
-            <span>每日战备任务 // DAILY OPS</span>
-            <span style={{ color: 'var(--text-dim)' }}>今日进度 {profile.todayAnswered}/{profile.dailyGoal} 题</span>
-          </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: 10 }}>
-            {dailyQuests.map((q) => {
-              const done = q.cur >= q.target;
-              const claimed = claimedToday.includes(q.id);
-              return (
-                <div
-                  key={q.id}
-                  style={{
-                    padding: '10px 12px',
-                    background: 'rgba(255,255,255,0.025)',
-                    border: done && !claimed ? '1px solid var(--green)' : '1px solid var(--border-subtle)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 8
-                  }}
-                >
-                  <div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: '#fff' }}>{q.title}</div>
-                    <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: 2 }}>
-                      {q.cur} / {q.target} · 奖励 +{q.reward} 币
-                    </div>
-                  </div>
-                  {claimed ? (
-                    <span style={{ color: 'var(--text-muted)', fontSize: 11, display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                      <CheckCircle2 size={13} /> 已领
-                    </span>
-                  ) : (
-                    <button
-                      className={done ? 'btn-primary' : 'btn-secondary'}
-                      disabled={!done}
-                      style={{ padding: '5px 10px', fontSize: 11 }}
-                      onClick={() => {
-                        sfx.playExtract();
-                        onClaimQuest(q.id, q.reward);
-                      }}
-                    >
-                      {done ? '领取' : '进行中'}
-                    </button>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* 3 Secondary Action Cards */}
-        <div className="lobby-cards">
+        {/* Secondary Drawer Triggers (Folded Details!) */}
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
           <button
             className="mode-card"
+            style={{ padding: '10px 10px', position: 'relative' }}
             onClick={() => {
               sfx.playClick();
-              onQuickDeploy('wrong');
+              setDrawer('quests');
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--red)', marginBottom: 8 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>REVIEW // 错题清剿</span>
-              <RotateCcw size={16} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--green)', fontWeight: 800, fontSize: 12 }}>
+              <ClipboardList size={14} /> 每日任务
             </div>
-            <div style={{ fontSize: 17, fontWeight: 800, color: '#fff' }}>错题复仇行动</div>
-            <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 6 }}>
-              当前已记录 <strong style={{ color: 'var(--red)' }}>{profile.wrongIds.length}</strong> 道高危错题，专项清剿消除失分隐患。
+            <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 3 }}>
+              今日 {profile.todayAnswered}/{profile.dailyGoal} 题
+            </div>
+            {claimableCount > 0 && (
+              <span className="red-dot-badge">{claimableCount}</span>
+            )}
+          </button>
+
+          <button
+            className="mode-card"
+            style={{ padding: '10px 10px' }}
+            onClick={() => {
+              sfx.playClick();
+              setDrawer('mastery');
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--blue)', fontWeight: 800, fontSize: 12 }}>
+              <BarChart3 size={14} /> 模块数据
+            </div>
+            <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 3 }}>
+              8 大题库 · {totalQuestions}题
             </div>
           </button>
 
           <button
             className="mode-card"
+            style={{ padding: '10px 10px' }}
             onClick={() => {
               sfx.playClick();
               onNavigate('stash');
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--amber)', marginBottom: 8 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>STASH // 战利品黑市</span>
-              <Package size={16} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--amber)', fontWeight: 800, fontSize: 12 }}>
+              <Package size={14} /> 战利品黑市
             </div>
-            <div style={{ fontSize: 17, fontWeight: 800, color: '#fff' }}>摸金收藏与补给</div>
-            <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 6 }}>
-              仓库收藏 <strong style={{ color: 'var(--amber)' }}>{profile.stash.length}</strong> 件战利品，可出售换哈夫币购入防弹板与安全箱。
+            <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 3 }}>
+              藏品 {profile.stash.length} 件
             </div>
           </button>
 
           <button
             className="mode-card"
+            style={{ padding: '10px 10px' }}
             onClick={() => {
               sfx.playClick();
               onOpenArchive();
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', color: 'var(--green)', marginBottom: 8 }}>
-              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>NODE 0xFF01 // 彩蛋</span>
-              <KeyRound size={16} />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--purple)', fontWeight: 800, fontSize: 12 }}>
+              <KeyRound size={14} /> 机密档案
             </div>
-            <div style={{ fontSize: 17, fontWeight: 800, color: '#fff' }}>航天机密档案库</div>
-            <div style={{ fontSize: 12, color: 'var(--text-dim)', marginTop: 6 }}>
-              输入机密密钥领取战术空投哈夫币补贴（提示：试试 SHANGAN2026）。
+            <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 3 }}>
+              密钥领哈夫币
             </div>
           </button>
         </div>
 
-        {/* Bottom Mini Stats */}
-        <div className="lobby-mini-stats">
-          <div className="tac-panel" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Trophy size={18} color="#f5b041" />
-            <div>
-              <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>已解锁干员</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800 }}>
-                {profile.unlockedOperators.length} / 6
-              </div>
-            </div>
+        {/* Clickable Radio Motto */}
+        <button
+          onClick={() => {
+            sfx.playClick();
+            setMottoIdx((i) => (i + 1) % MOTTO_LIST.length);
+          }}
+          style={{
+            textAlign: 'left',
+            padding: '8px 10px',
+            background: 'rgba(6, 12, 9, 0.85)',
+            border: '1px solid var(--border-subtle)',
+            color: '#c8dfd2',
+            fontSize: 11,
+            lineHeight: 1.45,
+            cursor: 'pointer'
+          }}
+        >
+          <span style={{ color: 'var(--green)', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>[RADIO] </span>
+          “{MOTTO_LIST[mottoIdx]}”
+        </button>
+      </div>
+
+      {/* Center Operator Showcase (True Mobile Game Lobby Feel!) */}
+      <div className="lobby-center-stage">
+        <div
+          style={{ cursor: 'pointer', width: '100%', maxWidth: 230 }}
+          onClick={() => {
+            sfx.playTab();
+            onNavigate('operators');
+          }}
+          title="点击切换出战干员"
+        >
+          <OperatorAvatar operator={selectedOperator} height={245} />
+        </div>
+      </div>
+
+      {/* Right Mission Title & Quick Deploy Action Hub */}
+      <div className="lobby-right-cta">
+        <div>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '3px 9px', background: 'rgba(34,255,102,0.16)', border: '1px solid var(--border-strong)', fontSize: 10, fontFamily: 'var(--font-mono)', color: 'var(--green)' }}>
+            <Flame size={12} />
+            {profile.examTarget}
+            {daysLeft !== null && daysLeft >= 0 ? ` · 倒计时 ${daysLeft} 天` : ''}
           </div>
-          <div className="tac-panel" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <ShieldAlert size={18} color="#22ff66" />
-            <div>
-              <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>撤离成功率</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800 }}>
-                {profile.totalExtractions + profile.totalMias > 0
-                  ? Math.round((profile.totalExtractions / (profile.totalExtractions + profile.totalMias)) * 100)
-                  : 100}
-                %
-              </div>
-            </div>
+          <h1 style={{ fontSize: 28, fontWeight: 900, letterSpacing: 2, color: '#fff', marginTop: 8, lineHeight: 1.15 }}>
+            上岸计划
+          </h1>
+          <div style={{ fontSize: 12, color: '#b7ccc0', marginTop: 6, lineHeight: 1.55 }}>
+            答对开箱摸大红 · 3 连击触发火力全开 · 每 5 题博弈撤离。
           </div>
-          <div className="tac-panel" style={{ padding: 12, display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Crosshair size={18} color="#38bdf8" />
-            <div>
-              <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>题库总弹药量</div>
-              <div style={{ fontFamily: 'var(--font-mono)', fontWeight: 800 }}>{totalQuestions} 题</div>
+          <div style={{ marginTop: 8, padding: '6px 9px', background: 'rgba(0,0,0,0.45)', borderLeft: `2px solid ${selectedOperator.accent}`, fontSize: 11, color: '#d7ece0' }}>
+            当前出战：<strong>{selectedOperator.name}</strong> · 技能「{selectedOperator.skillTitle}」
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+          <button
+            className="btn-primary pulse-green"
+            style={{ width: '100%', padding: '12px 16px', fontSize: 15 }}
+            onClick={() => {
+              sfx.playClick();
+              onNavigate('deploy');
+            }}
+          >
+            <Crosshair size={16} />
+            出击配装 · 进入战区
+            <ArrowRight size={16} />
+          </button>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+            <button
+              className="btn-secondary"
+              style={{ padding: '8px 10px', fontSize: 12 }}
+              onClick={() => {
+                sfx.playClick();
+                onQuickDeploy('patrol');
+              }}
+            >
+              快速巡逻开局
+            </button>
+            <button
+              className="btn-danger"
+              style={{ padding: '8px 10px', fontSize: 12 }}
+              onClick={() => {
+                sfx.playClick();
+                onQuickDeploy('wrong');
+              }}
+            >
+              <RotateCcw size={13} /> 错题清剿 ({profile.wrongIds.length})
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Secondary Modal: Daily Quests */}
+      {drawer === 'quests' && (
+        <div className="modal-backdrop" onClick={() => setDrawer('none')}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--green)' }}>DAILY OPS // 每日战备任务</div>
+                <h3 style={{ fontSize: 18, fontWeight: 900, marginTop: 2 }}>完成任务领哈夫币</h3>
+              </div>
+              <button className="icon-btn" onClick={() => setDrawer('none')}>
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {dailyQuests.map((q) => {
+                const done = q.cur >= q.target;
+                const claimed = claimedToday.includes(q.id);
+                return (
+                  <div
+                    key={q.id}
+                    style={{
+                      padding: '10px 12px',
+                      background: 'rgba(255,255,255,0.03)',
+                      border: done && !claimed ? '1px solid var(--green)' : '1px solid var(--border-subtle)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between'
+                    }}
+                  >
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: 13 }}>{q.title}</div>
+                      <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-dim)', marginTop: 2 }}>
+                        进度 {q.cur}/{q.target} · 奖励 +{q.reward} 哈夫币
+                      </div>
+                    </div>
+                    {claimed ? (
+                      <span style={{ color: 'var(--text-muted)', fontSize: 12, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                        <CheckCircle2 size={14} /> 已领
+                      </span>
+                    ) : (
+                      <button
+                        className={done ? 'btn-primary' : 'btn-secondary'}
+                        disabled={!done}
+                        style={{ padding: '6px 12px', fontSize: 12 }}
+                        onClick={() => {
+                          sfx.playExtract();
+                          onClaimQuest(q.id, q.reward);
+                        }}
+                      >
+                        {done ? '领取奖励' : '进行中'}
+                      </button>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
-      </section>
+      )}
+
+      {/* Secondary Modal: 8-Bank Mastery Breakdown */}
+      {drawer === 'mastery' && (
+        <div className="modal-backdrop" onClick={() => setDrawer('none')}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--blue)' }}>INTEL MASTERY // 8 大模块掌握度</div>
+                <h3 style={{ fontSize: 18, fontWeight: 900, marginTop: 2 }}>全题库实战统计 ({totalQuestions} 题)</h3>
+              </div>
+              <button className="icon-btn" onClick={() => setDrawer('none')}>
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+              {banks.map((b) => {
+                const st = profile.bankStats[b.id];
+                const pct = st && st.answered > 0 ? Math.round((st.correct / st.answered) * 100) : 0;
+                return (
+                  <div key={b.id} style={{ padding: '8px 10px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-subtle)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 4 }}>
+                      <span style={{ fontWeight: 700 }}>{b.name}</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', color: pct > 0 ? 'var(--green)' : 'var(--text-muted)' }}>
+                        {pct}% ({st?.answered || 0}/{b.count})
+                      </span>
+                    </div>
+                    <div className="bar-track" style={{ height: 5 }}>
+                      <div className="bar-fill" style={{ width: `${pct}%` }} />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

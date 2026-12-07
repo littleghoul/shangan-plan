@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
+  BookOpen,
   CheckCircle2,
   Clock,
   Flame,
@@ -11,6 +12,7 @@ import {
   Shield,
   Sparkles,
   Star,
+  X,
   Zap
 } from 'lucide-react';
 import { HIT_CALLOUTS, MISS_ROASTS, RARITY_META, rollLoot } from '../data/gameData';
@@ -74,9 +76,12 @@ export const CombatRaidView: React.FC<Props> = ({
 
   const [phase, setPhase] = useState<'fighting' | 'extractChoice' | 'summary'>('fighting');
   const [finalOutcome, setFinalOutcome] = useState<'extracted' | 'mia' | null>(null);
+  const [showAnalysisModal, setShowAnalysisModal] = useState(false);
+  const [showBagModal, setShowBagModal] = useState(false);
 
   const currentQ = questions[qIndex % questions.length];
   const isBossQuestion = (qIndex + 1) % zone.waveSize === 0;
+  const isOverdrive = combo >= 3;
   const isAnswered = selectedOpt !== null;
   const isCorrect = isAnswered && selectedOpt === currentQ.answer;
 
@@ -112,7 +117,8 @@ export const CombatRaidView: React.FC<Props> = ({
           operator.id === 'op-01' && currentQ.bankId === 'logic_filling'
             ? Math.round(18 * zone.rewardMultiplier * 1.2)
             : Math.round(15 * zone.rewardMultiplier);
-        setBonusCoins((b) => b + coinBonus + (isBossQuestion ? 25 : 0));
+        const overdriveMult = nextCombo >= 3 ? 1.5 : 1;
+        setBonusCoins((b) => b + Math.round((coinBonus + (isBossQuestion ? 25 : 0)) * overdriveMult));
 
         // Roll loot box! Boss question guarantees Epic/Gold/Red
         const valBonus = operator.id === 'op-05' ? 1.15 : 1;
@@ -242,6 +248,7 @@ export const CombatRaidView: React.FC<Props> = ({
     setEliminatedOpts([]);
     setHintText(null);
     setRecentLoot([]);
+    setShowAnalysisModal(false);
     setFrozenSec(0);
     setTimeLeft(zone.timePerQuestion);
   }, [isAnswered, armor, qIndex, zone.waveSize, zone.timePerQuestion]);
@@ -297,6 +304,7 @@ export const CombatRaidView: React.FC<Props> = ({
     setEliminatedOpts([]);
     setHintText(null);
     setRecentLoot([]);
+    setShowAnalysisModal(false);
     setFrozenSec(0);
     setTimeLeft(zone.timePerQuestion);
     setPhase('fighting');
@@ -362,9 +370,9 @@ export const CombatRaidView: React.FC<Props> = ({
             {frozenSec > 0 ? `冻结 ${frozenSec}s` : `${timeLeft}s`}
           </div>
 
-          <div className="stat-pill" style={{ color: combo >= 3 ? 'var(--green)' : '#fff' }}>
-            <Flame size={14} color={combo >= 3 ? '#22ff66' : '#f5b041'} />
-            连击 ×{combo}
+          <div className="stat-pill" style={{ color: isOverdrive ? 'var(--amber)' : '#fff', borderColor: isOverdrive ? 'var(--amber)' : undefined }}>
+            <Flame size={14} color={isOverdrive ? '#ff3b4e' : '#f5b041'} />
+            {isOverdrive ? `火力全开 ×${combo}` : `连击 ×${combo}`}
           </div>
 
           <div className="stat-pill gold">
@@ -439,83 +447,44 @@ export const CombatRaidView: React.FC<Props> = ({
             )}
           </div>
 
-          {/* Secure Container (Safe Box) */}
-          <div className="tac-panel" style={{ padding: 12, borderColor: 'rgba(245,176,65,0.45)' }}>
-            <div className="tac-panel-title" style={{ color: 'var(--amber)', marginBottom: 8 }}>
+          {/* Compact Bag & SafeBox Trigger (Opens Secondary Manager Drawer!) */}
+          <button
+            className="tac-panel"
+            onClick={() => {
+              sfx.playClick();
+              setShowBagModal(true);
+            }}
+            style={{
+              padding: 10,
+              textAlign: 'left',
+              cursor: 'pointer',
+              borderColor: 'rgba(245,176,65,0.45)',
+              color: '#fff'
+            }}
+          >
+            <div className="tac-panel-title" style={{ color: 'var(--amber)', marginBottom: 6 }}>
               <span>
-                <Lock size={12} style={{ verticalAlign: -1, marginRight: 4 }} />
-                安全箱 ({safeBox.length}/{safeSlots}) · 撤离失败不掉
+                <Lock size={11} style={{ verticalAlign: -1, marginRight: 4 }} />
+                安全箱 {safeBox.length}/{safeSlots} · 背包 {backpack.length}
+              </span>
+              <span style={{ color: 'var(--green)' }}>管理 →</span>
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-dim)', display: 'flex', justifyContent: 'space-between' }}>
+              <span>
+                {safeBox.length > 0 ? `保底：${safeBox[0].name}` : '答对开箱自动塞入安全箱'}
+              </span>
+              <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--amber)', fontWeight: 700 }}>
+                {totalBagValue}币
               </span>
             </div>
-            {safeBox.length === 0 ? (
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>答对开箱自动优先放入安全箱</div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {safeBox.map((item) => {
-                  const meta = RARITY_META[item.rarity];
-                  return (
-                    <div
-                      key={item.instanceId}
-                      style={{
-                        padding: '6px 8px',
-                        background: meta.bg,
-                        borderLeft: `3px solid ${meta.color}`,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: 12
-                      }}
-                    >
-                      <span style={{ color: '#fff', fontWeight: 700 }}>{item.name}</span>
-                      <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--amber)' }}>{item.value}</span>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-
-          {/* Backpack (At Risk!) */}
-          <div className="tac-panel" style={{ padding: 12, flex: 1 }}>
-            <div className="tac-panel-title" style={{ marginBottom: 8 }}>
-              <span>战术背包 ({backpack.length})</span>
-              <span style={{ color: 'var(--text-muted)' }}>点物品移入安全箱</span>
-            </div>
-            {backpack.length === 0 ? (
-              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>背包暂无物资，连续答题摸大红！</div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
-                {backpack.map((item) => {
-                  const meta = RARITY_META[item.rarity];
-                  return (
-                    <button
-                      key={item.instanceId}
-                      onClick={() => moveToSafeBox(item)}
-                      title="点击移入/置换进安全箱"
-                      style={{
-                        padding: '6px 8px',
-                        background: meta.bg,
-                        border: `1px solid ${meta.color}44`,
-                        borderLeft: `3px solid ${meta.color}`,
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        fontSize: 12,
-                        color: '#fff',
-                        cursor: 'pointer',
-                        textAlign: 'left'
-                      }}
-                    >
-                      <span>{item.name}</span>
-                      <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--amber)' }}>{item.value}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </div>
+          </button>
         </aside>
 
         {/* Right Question & Combat Feedback Area */}
-        <main className="tac-panel combat-main-col" style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}>
+        <main
+          className={`tac-panel combat-main-col ${isOverdrive ? 'overdrive-glow' : ''}`}
+          style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 10 }}
+        >
           <div>
             {/* Mobile Compact Armor + Skill Bar */}
             <div className="mobile-combat-bar">
@@ -642,110 +611,164 @@ export const CombatRaidView: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* Post-Answer Loot Drop / Tactical Analysis */}
+          {/* Post-Answer Compact Single-Screen Feedback + Analysis Modal Trigger */}
           {isAnswered && (
             <div
               className="loot-pop"
               style={{
-                padding: 16,
+                padding: '10px 12px',
                 background: isCorrect ? 'rgba(34,255,102,0.08)' : 'rgba(255,59,78,0.1)',
                 border: `1px solid ${isCorrect ? 'var(--green)' : 'var(--red)'}`
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 900, fontSize: 15 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                   {isCorrect ? (
-                    <>
-                      <CheckCircle2 size={18} color="#22ff66" />
-                      <span style={{ color: 'var(--green)' }}>精准击杀！搜出战利品物资</span>
-                    </>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: 'var(--green)', fontWeight: 900, fontSize: 13 }}>
+                      <CheckCircle2 size={16} /> 命中！
+                    </span>
                   ) : (
-                    <>
-                      <AlertTriangle size={18} color="#ff3b4e" />
-                      <span style={{ color: '#ff6b7a' }}>
-                        {selectedOpt === 'TIMEOUT' ? '交火超时' : '未命中目标'} · 护甲 -1 · 正确答案：{currentQ.answer}
-                      </span>
-                    </>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#ff6b7a', fontWeight: 900, fontSize: 13 }}>
+                      <AlertTriangle size={16} /> {selectedOpt === 'TIMEOUT' ? '超时' : '未命中'} · 正解 {currentQ.answer}
+                    </span>
                   )}
-                </div>
 
-                {armor > 0 && (
-                  <button className="btn-primary" onClick={handleNextQuestion}>
-                    {(qIndex + 1) % zone.waveSize === 0 ? '前往撤离点' : '继续接敌'} [Enter]
-                    <ArrowRight size={15} />
-                  </button>
-                )}
-              </div>
-
-              {roastLine && !isCorrect && (
-                <div style={{ marginBottom: 10, padding: '7px 10px', background: 'rgba(255,59,78,0.12)', borderLeft: '3px solid var(--red)', fontSize: 12, color: '#ffb4bc' }}>
-                  [战术吐槽] “{roastLine}”
-                </div>
-              )}
-
-              {recentLoot.some((l) => l.rarity === 'red' || l.rarity === 'gold') && (
-                <div
-                  style={{
-                    marginBottom: 10,
-                    padding: '8px 12px',
-                    background: recentLoot.some((l) => l.rarity === 'red')
-                      ? 'linear-gradient(90deg, rgba(255,59,78,0.32), rgba(245,176,65,0.18))'
-                      : 'linear-gradient(90deg, rgba(245,176,65,0.28), rgba(34,255,102,0.12))',
-                    border: `1px solid ${recentLoot.some((l) => l.rarity === 'red') ? 'var(--red)' : 'var(--amber)'}`,
-                    fontWeight: 900,
-                    fontSize: 13,
-                    color: '#fff',
-                    letterSpacing: 1
-                  }}
-                >
-                  {recentLoot.some((l) => l.rarity === 'red')
-                    ? '🔥 绝密大红出货！建议立刻点击背包移入安全箱保底！'
-                    : '✨ 高价值金色重宝出货！'}
-                </div>
-              )}
-
-              {recentLoot.length > 0 && (
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
                   {recentLoot.map((item) => {
                     const meta = RARITY_META[item.rarity];
                     return (
-                      <div
+                      <span
                         key={item.instanceId}
+                        onClick={() => {
+                          sfx.playClick();
+                          setShowBagModal(true);
+                        }}
                         style={{
-                          padding: '8px 12px',
+                          padding: '3px 8px',
                           background: meta.bg,
                           border: `1px solid ${meta.color}`,
-                          display: 'flex',
-                          alignItems: 'center',
-                          gap: 10
+                          fontSize: 11,
+                          fontWeight: 800,
+                          color: '#fff',
+                          cursor: 'pointer'
                         }}
                       >
-                        <span style={{ fontSize: 11, fontWeight: 800, color: meta.color }}>[{meta.label}]</span>
-                        <span style={{ fontWeight: 800, color: '#fff' }}>{item.name}</span>
-                        <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--amber)' }}>+{item.value} 币</span>
-                      </div>
+                        <span style={{ color: meta.color }}>[{meta.label}]</span> {item.name} +{item.value}
+                      </span>
                     );
                   })}
-                </div>
-              )}
 
-              <div
-                style={{
-                  fontSize: 13,
-                  color: '#c7dbd0',
-                  lineHeight: 1.7,
-                  maxHeight: 150,
-                  overflowY: 'auto',
-                  whiteSpace: 'pre-line'
-                }}
-              >
-                <strong style={{ color: 'var(--amber)' }}>战术复盘：</strong>
-                {currentQ.explanation}
+                  {roastLine && !isCorrect && (
+                    <span style={{ fontSize: 11, color: '#ffb4bc' }}>“{roastLine}”</span>
+                  )}
+                </div>
+
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <button
+                    className="btn-secondary"
+                    style={{ padding: '6px 10px', fontSize: 12 }}
+                    onClick={() => {
+                      sfx.playClick();
+                      setShowAnalysisModal(true);
+                    }}
+                  >
+                    <BookOpen size={13} /> 解析
+                  </button>
+
+                  {armor > 0 && (
+                    <button className="btn-primary" style={{ padding: '6px 12px', fontSize: 12 }} onClick={handleNextQuestion}>
+                      {(qIndex + 1) % zone.waveSize === 0 ? '前往撤离点' : '继续接敌'}
+                      <ArrowRight size={14} />
+                    </button>
+                  )}
+                </div>
               </div>
             </div>
           )}
         </main>
       </div>
+
+      {/* Secondary Modal: Full Tactical Analysis */}
+      {showAnalysisModal && (
+        <div className="modal-backdrop" onClick={() => setShowAnalysisModal(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <div style={{ fontWeight: 900, fontSize: 16, color: 'var(--amber)' }}>
+                战术复盘 · 正确答案 {currentQ.answer}
+              </div>
+              <button className="icon-btn" onClick={() => setShowAnalysisModal(false)}>
+                <X size={16} />
+              </button>
+            </div>
+            <div style={{ fontSize: 13, color: '#d7ece0', lineHeight: 1.75, whiteSpace: 'pre-line', maxHeight: '55vh', overflowY: 'auto' }}>
+              {currentQ.explanation}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Secondary Modal: SafeBox & Backpack Manager */}
+      {showBagModal && (
+        <div className="modal-backdrop" onClick={() => setShowBagModal(false)}>
+          <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+              <div style={{ fontWeight: 900, fontSize: 16, color: 'var(--amber)' }}>
+                战利品整理 · 安全箱 ({safeBox.length}/{safeSlots}) / 背包 ({backpack.length})
+              </div>
+              <button className="icon-btn" onClick={() => setShowBagModal(false)}>
+                <X size={16} />
+              </button>
+            </div>
+
+            <div style={{ fontSize: 11, color: 'var(--green)', marginBottom: 6 }}>安全箱（撤离失败 100% 保留）：</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginBottom: 12 }}>
+              {safeBox.length === 0 ? (
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>空</div>
+              ) : (
+                safeBox.map((item) => {
+                  const meta = RARITY_META[item.rarity];
+                  return (
+                    <div key={item.instanceId} style={{ padding: '6px 10px', background: meta.bg, borderLeft: `3px solid ${meta.color}`, display: 'flex', justifyContent: 'space-between', fontSize: 12 }}>
+                      <span>[{meta.label}] {item.name}</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--amber)' }}>{item.value} 币</span>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div style={{ fontSize: 11, color: 'var(--text-dim)', marginBottom: 6 }}>战术背包（点击任意物品一键移入/置换进安全箱）：</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 160, overflowY: 'auto' }}>
+              {backpack.length === 0 ? (
+                <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>背包暂无物资</div>
+              ) : (
+                backpack.map((item) => {
+                  const meta = RARITY_META[item.rarity];
+                  return (
+                    <button
+                      key={item.instanceId}
+                      onClick={() => moveToSafeBox(item)}
+                      style={{
+                        padding: '6px 10px',
+                        background: meta.bg,
+                        border: `1px solid ${meta.color}55`,
+                        borderLeft: `3px solid ${meta.color}`,
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        fontSize: 12,
+                        color: '#fff',
+                        cursor: 'pointer'
+                      }}
+                    >
+                      <span>[{meta.label}] {item.name}</span>
+                      <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--amber)' }}>移入安全箱 ({item.value}币)</span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Wave Clear Extraction Decision Modal */}
       {phase === 'extractChoice' && (
