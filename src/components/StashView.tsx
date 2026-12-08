@@ -9,6 +9,7 @@ import {
 import { RARITY_META, SUPPLIES } from '../data/gameData';
 import { AirdropPullBatch, PlayerProfile } from '../types';
 import { sfx } from '../utils/sound';
+import { voice } from '../utils/voice';
 import { AirdropView } from './AirdropView';
 
 interface Props {
@@ -203,6 +204,9 @@ export const StashView: React.FC<Props> = ({
                         style={{ padding: '6px 10px', fontSize: 11 }}
                         onClick={() => {
                           sfx.playSkill();
+                          if (!equipped) {
+                            voice.playOperator(opId, 'select', skin.id, { priority: 'high' });
+                          }
                           onEquipSkin(opId, equipped ? null : skin.id);
                         }}
                       >

@@ -26,6 +26,7 @@ import {
   upgradeOperatorStar
 } from './utils/airdropEngine';
 import { sfx } from './utils/sound';
+import { voice } from './utils/voice';
 import { addXpAndLevel, getTodayKey, loadProfile, saveProfile } from './utils/storage';
 import { checkForHotUpdate, registerServiceWorker } from './utils/updater';
 
@@ -142,6 +143,10 @@ export function App() {
     saveProfile(profile);
     sfx.enabled = profile.soundEnabled;
     sfx.voiceEnabled = profile.voiceEnabled;
+    voice.enabled = profile.voiceEnabled;
+    if (!profile.voiceEnabled) {
+      voice.stop();
+    }
   }, [profile]);
 
   // Load all 8 real question banks from /banks/index.json
@@ -386,6 +391,7 @@ export function App() {
           operator={selectedOperator}
           operatorStar={selectedOperatorStar}
           operatorImage={selectedOperatorImage}
+          equippedSkinId={profile.equippedSkins?.[selectedOperator.id] || null}
           frameImage={equippedFrameImg}
           willGrantFirstRaidKey={!profile.firstRaidKeyGranted}
           questions={activeRaid.questions}

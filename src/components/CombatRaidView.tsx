@@ -15,10 +15,12 @@ import {
   X,
   Zap
 } from 'lucide-react';
-import { HIT_CALLOUTS, MISS_ROASTS, RARITY_META, rollLoot } from '../data/gameData';
+import { MISS_ROASTS, RARITY_META, rollLoot } from '../data/gameData';
+import { getDeployVoiceCueForZone } from '../data/voiceManifest';
 import { LootItem, Operator, OperatorStarLevel, Question, ZoneMap } from '../types';
 import { getOperatorStarBonuses } from '../utils/airdropEngine';
 import { sfx } from '../utils/sound';
+import { voice } from '../utils/voice';
 import { trackExtractionSuccess, trackQuestionAnswered } from '../utils/analytics';
 import { OperatorAvatar } from './OperatorAvatar';
 
@@ -37,6 +39,7 @@ interface Props {
   operator: Operator;
   operatorStar: OperatorStarLevel;
   operatorImage: string;
+  equippedSkinId?: string | null;
   frameImage: string | null;
   willGrantFirstRaidKey?: boolean;
   questions: Question[];
@@ -51,6 +54,7 @@ export const CombatRaidView: React.FC<Props> = ({
   operator,
   operatorStar,
   operatorImage,
+  equippedSkinId = null,
   frameImage,
   willGrantFirstRaidKey = false,
   questions,
@@ -96,6 +100,14 @@ export const CombatRaidView: React.FC<Props> = ({
   const isOverdrive = combo >= 3;
   const isAnswered = selectedOpt !== null;
   const isCorrect = isAnswered && selectedOpt === currentQ.answer;
+
+  // Deploy voice briefing on raid start
+  useEffect(() => {
+    voice.playHq(getDeployVoiceCueForZone(zone.id), { priority: 'normal' });
+    return () => {
+      voice.stop();
+    };
+  }, [zone.id]);
 
   // Radar supply effect on question 0
   useEffect(() => {
@@ -160,11 +172,15 @@ export const CombatRaidView: React.FC<Props> = ({
         const hasGold = drops.some((d) => d.rarity === 'gold');
         sfx.playLoot(hasRed ? 'red' : hasGold ? 'gold' : 'common');
         if (hasRed) {
-          sfx.speak('发现绝密大红！快放进安全箱！');
+          voice.playHq('loot_red', { priority: 'critical' });
         } else if (hasGold) {
-          sfx.speak('出金了！高价值物资到手！');
-        } else if (nextCombo >= 3) {
-          sfx.speak(HIT_CALLOUTS[nextCombo % HIT_CALLOUTS.length]);
+          voice.playHq('loot_gold', { priority: 'high' });
+        } else if (nextCombo === 3 || nextCombo === 5 || nextCombo === 8) {
+          voice.playOperator(operator.id, 'combo', equippedSkinId, {
+            priority: 'normal',
+            cooldownKey: 'combat_combo',
+            cooldownMs: 8000
+          });
         }
 
         // Auto-place into SafeBox if there's an empty slot, else Backpack
@@ -187,7 +203,6 @@ export const CombatRaidView: React.FC<Props> = ({
         sfx.playMiss();
         const roast = MISS_ROASTS[Math.floor(Math.random() * MISS_ROASTS.length)];
         setRoastLine(roast);
-        sfx.speak(roast);
         setCombo(0);
         setRecentLoot([]);
         setShake(true);
@@ -196,16 +211,25 @@ export const CombatRaidView: React.FC<Props> = ({
         setArmor((a) => {
           const nextArmor = a - 1;
           if (nextArmor <= 0) {
+            voice.playHq('mia', { priority: 'critical' });
             window.setTimeout(() => {
               setFinalOutcome('mia');
               setPhase('summary');
             }, 900);
+          } else if (nextArmor === 1) {
+            voice.playHq('low_armor', { priority: 'high' });
+          } else {
+            voice.playOperator(operator.id, 'miss', equippedSkinId, {
+              priority: 'normal',
+              cooldownKey: 'combat_miss',
+              cooldownMs: 12000
+            });
           }
           return nextArmor;
         });
       }
     },
-    [selectedOpt, phase, currentQ, combo, operator.id, zone, wave, doubleLootActive, safeSlots, skillChargeNeed, starBonuses]
+    [selectedOpt, phase, currentQ, combo, operator.id, equippedSkinId, zone, wave, doubleLootActive, safeSlots, skillChargeNeed, starBonuses]
   );
 
   // Countdown timer
@@ -230,6 +254,7 @@ export const CombatRaidView: React.FC<Props> = ({
   const handleActivateSkill = useCallback(() => {
     if (skillCharge < skillChargeNeed || isAnswered || phase !== 'fighting') return;
     sfx.playSkill();
+    voice.playOperator(operator.id, 'skill', equippedSkinId, { priority: 'high' });
     setSkillCharge(0);
 
     if (operator.skillType === 'eliminate2') {
@@ -267,7 +292,7 @@ export const CombatRaidView: React.FC<Props> = ({
     } else if (operator.skillType === 'doubleLoot') {
       setDoubleLootActive(true);
     }
-  }, [skillCharge, skillChargeNeed, isAnswered, phase, operator.skillType, currentQ, eliminatedOpts, zone.timePerQuestion, maxArmor, starBonuses]);
+  }, [skillCharge, skillChargeNeed, isAnswered, phase, operator.id, operator.skillType, equippedSkinId, currentQ, eliminatedOpts, zone.timePerQuestion, maxArmor, starBonuses]);
 
   const handleNextQuestion = useCallback(() => {
     if (!isAnswered || armor <= 0) return;
@@ -276,6 +301,7 @@ export const CombatRaidView: React.FC<Props> = ({
     const completedInWave = (qIndex + 1) % zone.waveSize === 0;
     if (completedInWave) {
       sfx.playExtract();
+      voice.playHq('extract_ready', { priority: 'high' });
       setPhase('extractChoice');
       return;
     }
@@ -328,7 +354,11 @@ export const CombatRaidView: React.FC<Props> = ({
 
   const confirmExtraction = () => {
     sfx.playExtract();
-    sfx.speak('撤离点直升机已升空，满载上岸！');
+    if (equippedSkinId === 'skin_yanyu_nightflight') {
+      voice.playOperator(operator.id, 'extract_ok', equippedSkinId, { priority: 'critical' });
+    } else {
+      voice.playHq('extract_ok', { priority: 'critical' });
+    }
     trackExtractionSuccess();
     setFinalOutcome('extracted');
     setPhase('summary');

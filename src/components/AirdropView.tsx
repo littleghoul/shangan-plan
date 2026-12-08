@@ -11,6 +11,7 @@ import { RARITY_META } from '../data/gameData';
 import { AirdropPullBatch, AirdropPullRecord, PlayerProfile, Rarity } from '../types';
 import { isAirdropItemOwned } from '../utils/airdropEngine';
 import { sfx } from '../utils/sound';
+import { voice } from '../utils/voice';
 
 interface Props {
   profile: PlayerProfile;
@@ -105,6 +106,11 @@ export const AirdropView: React.FC<Props> = ({
     const t2 = window.setTimeout(() => {
       setAnimPhase('results');
       sfx.playAirdropReveal(highest);
+      if (highest === 'red') {
+        voice.playHq('airdrop_red', { priority: 'critical' });
+      } else if (highest === 'gold') {
+        voice.playHq('airdrop_gold', { priority: 'high' });
+      }
       pullLockRef.current = false;
     }, 980);
 
@@ -117,6 +123,11 @@ export const AirdropView: React.FC<Props> = ({
     const highest = getHighestRarity(activeBatch.results);
     setAnimPhase('results');
     sfx.playAirdropReveal(highest);
+    if (highest === 'red') {
+      voice.playHq('airdrop_red', { priority: 'critical' });
+    } else if (highest === 'gold') {
+      voice.playHq('airdrop_gold', { priority: 'high' });
+    }
     pullLockRef.current = false;
   };
 

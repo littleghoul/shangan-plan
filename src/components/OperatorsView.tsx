@@ -10,6 +10,7 @@ import {
   getOperatorStarLevel
 } from '../utils/airdropEngine';
 import { sfx } from '../utils/sound';
+import { voice } from '../utils/voice';
 import { OperatorAvatar } from './OperatorAvatar';
 
 interface Props {
@@ -179,6 +180,7 @@ export const OperatorsView: React.FC<Props> = ({
                     style={{ padding: '4px 10px', fontSize: 11 }}
                     onClick={() => {
                       sfx.playExtract();
+                      voice.playOperator(op.id, 'upgrade', equippedSkinId, { priority: 'high' });
                       onUpgradeOperatorStar(op.id);
                     }}
                   >
@@ -226,6 +228,7 @@ export const OperatorsView: React.FC<Props> = ({
                       style={{ padding: '3px 9px', fontSize: 11 }}
                       onClick={() => {
                         sfx.playSkill();
+                        voice.playOperator(op.id, 'select', skin.id, { priority: 'high' });
                         onEquipSkin(op.id, skin.id);
                       }}
                     >
@@ -257,6 +260,7 @@ export const OperatorsView: React.FC<Props> = ({
                   className="btn-primary pulse-green operator-confirm-btn"
                   onClick={() => {
                     sfx.playSkill();
+                    voice.playOperator(op.id, 'select', equippedSkinId, { priority: 'normal' });
                     onConfirmAndReturn(op.id);
                   }}
                 >
@@ -268,6 +272,7 @@ export const OperatorsView: React.FC<Props> = ({
                     className="btn-secondary operator-secondary-btn"
                     onClick={() => {
                       sfx.playClick();
+                      voice.playOperator(op.id, 'select', equippedSkinId, { priority: 'normal' });
                       onSelectOperator(op.id);
                     }}
                   >
