@@ -10,6 +10,12 @@ const config: CapacitorConfig = {
   },
   android: {
     backgroundColor: '#050807'
+  },
+  ios: {
+    backgroundColor: '#050807',
+    contentInset: 'never',
+    allowsLinkPreview: false,
+    preferredContentMode: 'mobile'
   }
 };
 
