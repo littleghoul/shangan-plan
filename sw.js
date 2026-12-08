@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quanneng-starpath-v2.5.0';
+const CACHE_NAME = 'quanneng-starpath-v2.7.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -18,8 +18,8 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (event.request.method !== 'GET') return;
   if (url.origin !== self.location.origin) return;
-  // Always bypass cache for version.json so update checks are 100% live
-  if (url.pathname.endsWith('version.json')) return;
+  // Always bypass cache for version.json and audio streams so updates & playback are 100% reliable
+  if (url.pathname.endsWith('version.json') || /\.(mp3|wav|ogg)$/i.test(url.pathname)) return;
 
   // Network-first for HTML & JS/CSS so hot updates apply immediately when online, fallback to cache offline
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
