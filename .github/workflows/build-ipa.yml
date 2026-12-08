@@ -1,0 +1,45 @@
+name: Build iOS IPA
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '.github/workflows/build-ipa.yml'
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx cap add ios
+      - name: Build for physical iOS devices
+        run: |
+          version=$(node -p "require('./public/version.json').version")
+          xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/build" \
+            MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Package and check IPA
+        run: |
+          mkdir Payload
+          ditto "$RUNNER_TEMP/build/Build/Products/Release-iphoneos/App.app" Payload/App.app
+          lipo -verify_arch arm64 Payload/App.app/App
+          test -f Payload/App.app/public/index.html
+          version=$(node -p "require('./public/version.json').version")
+          test "$(plutil -extract CFBundleShortVersionString raw Payload/App.app/Info.plist)" = "$version"
+          ditto -c -k --keepParent Payload "shangan-plan-$version-unsigned.ipa"
+          unzip -tq *.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shangan-plan-ios
+          path: '*.ipa'
+          if-no-files-found: error
