@@ -69,6 +69,8 @@ export function App() {
         if (
           el.classList.contains('question-stem-box') ||
           el.classList.contains('vault-list') ||
+          el.classList.contains('operator-details-body') ||
+          el.classList.contains('operator-roster-list') ||
           el.classList.contains('main-content') ||
           el.classList.contains('combat-body') ||
           el.classList.contains('modal-card')
@@ -319,7 +321,7 @@ export function App() {
         hasUpdate={hasUpdate}
       />
 
-      <main className="main-content">
+      <main className={`main-content${activeTab === 'operators' ? ' main-content-fit' : ''}`}>
         {loadingBanks ? (
           <div className="tac-panel" style={{ textAlign: 'center', padding: 48 }}>
             <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--green)' }}>

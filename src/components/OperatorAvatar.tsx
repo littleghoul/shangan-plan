@@ -1,17 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Operator } from '../types';
 
 interface Props {
   operator: Operator;
-  height?: number;
+  height?: number | string;
   compact?: boolean;
+  className?: string;
 }
 
-export const OperatorAvatar: React.FC<Props> = ({ operator, height = 220, compact = false }) => {
+export const OperatorAvatar: React.FC<Props> = ({ operator, height = 220, compact = false, className }) => {
   const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => {
+    setImgFailed(false);
+  }, [operator.image]);
 
   return (
     <div
+      className={className}
       style={{
         position: 'relative',
         width: '100%',

@@ -600,29 +600,229 @@ html, body, #root {
   gap: 10px;
 }
 
+.main-content.main-content-fit {
+  padding-top: 14px;
+  padding-bottom: 66px;
+  display: flex;
+  flex-direction: column;
+}
+
 .operators-grid {
   display: grid;
-  grid-template-columns: 290px 1fr;
-  gap: 18px;
+  grid-template-columns: 270px 1fr;
+  gap: 16px;
+  height: calc(100vh - 138px);
+  min-height: 360px;
+  max-height: 580px;
+  align-items: stretch;
+}
+
+.operator-roster-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 .operator-roster-list {
+  flex: 1;
+  min-height: 0;
   display: flex;
   flex-direction: column;
+  gap: 6px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.operator-roster-btn {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 8px;
+  padding: 8px 12px;
+  color: #fff;
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.15s ease;
+}
+
+.operator-roster-meta {
+  min-width: 0;
+}
+
+.operator-roster-name {
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.operator-roster-code {
+  font-family: var(--font-mono);
+  margin-right: 6px;
+}
+
+.operator-roster-spec {
+  font-size: 11px;
+  color: var(--text-dim);
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.operator-roster-status {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
 }
 
 .operator-spotlight {
   display: grid;
-  grid-template-columns: 290px 1fr;
-  gap: 24px;
-  align-items: start;
+  grid-template-columns: clamp(210px, 28%, 290px) 1fr;
+  gap: 20px;
+  align-items: stretch;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.operator-avatar-col {
+  height: 100%;
+  min-height: 0;
+}
+
+.operator-info-col {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  gap: 12px;
+}
+
+.operator-header {
+  flex-shrink: 0;
+}
+
+.operator-title-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.operator-name {
+  font-size: 28px;
+  font-weight: 900;
+  color: #fff;
+  line-height: 1.1;
+}
+
+.operator-role-tag {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 1.5px;
+  padding: 2px 8px;
+  border: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.operator-quote {
+  color: #b7ccc0;
+  font-size: 13px;
+  font-style: italic;
+  margin-top: 6px;
+  line-height: 1.45;
+}
+
+.operator-details-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 12px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .operator-skills-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
+}
+
+.operator-skill-card {
+  padding: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+}
+
+.operator-skill-title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.operator-skill-desc {
+  font-size: 12.5px;
+  color: var(--text-dim);
+  margin-top: 5px;
+  line-height: 1.5;
+}
+
+.operator-mastery-box {
+  padding: 11px 12px;
+  background: rgba(0, 0, 0, 0.3);
+  border: 1px solid var(--border-subtle);
+}
+
+.operator-mastery-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 6px;
+}
+
+.operator-actions {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.operator-confirm-btn {
+  flex: 1;
+  white-space: nowrap;
+}
+
+.operator-secondary-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+@media (max-width: 1060px) {
+  .operators-grid {
+    grid-template-columns: 215px 1fr;
+    gap: 12px;
+  }
+
+  .operator-spotlight {
+    grid-template-columns: clamp(175px, 28%, 220px) 1fr;
+    gap: 14px;
+  }
 }
 
 .stash-grid {
@@ -889,20 +1089,122 @@ html, body, #root {
     gap: 6px;
   }
 
-  /* Operators 3-Column Game Character Select */
+  /* Operators 3-Column Single-Screen Character Select */
+  .landscape-stage .main-content.main-content-fit {
+    padding-top: 8px;
+    padding-bottom: 8px;
+    overflow: hidden;
+  }
+
   .operators-grid {
-    grid-template-columns: 170px 1fr;
-    gap: 10px;
+    grid-template-columns: 162px 1fr;
+    gap: 8px;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+  }
+
+  .operator-roster-panel {
+    padding: 8px 9px;
+  }
+
+  .operator-roster-panel .tac-panel-title {
+    margin-bottom: 5px;
+  }
+
+  .operator-roster-list {
+    gap: 4px;
+  }
+
+  .operator-roster-btn {
+    padding: 4px 8px;
+  }
+
+  .operator-roster-name {
+    font-size: 12px;
+    line-height: 1.15;
+  }
+
+  .operator-roster-spec {
+    font-size: 10px;
+    margin-top: 1px;
+    line-height: 1.15;
   }
 
   .operator-spotlight {
-    grid-template-columns: 180px 1fr;
-    gap: 14px;
+    grid-template-columns: clamp(145px, 28%, 185px) 1fr;
+    gap: 12px;
+    padding: 8px 10px;
+  }
+
+  .operator-info-col {
+    gap: 6px;
+  }
+
+  .operator-title-row {
+    gap: 8px;
+  }
+
+  .operator-name {
+    font-size: 19px;
+  }
+
+  .operator-role-tag {
+    font-size: 10px;
+    letter-spacing: 1px;
+    padding: 1px 6px;
+  }
+
+  .operator-quote {
+    font-size: 11px;
+    margin-top: 3px;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .operator-details-body {
+    gap: 6px;
   }
 
   .operator-skills-grid {
     grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .operator-skill-card {
+    padding: 7px 8px;
+  }
+
+  .operator-skill-title {
+    font-size: 11px;
+  }
+
+  .operator-skill-desc {
+    font-size: 11px;
+    margin-top: 3px;
+    line-height: 1.35;
+  }
+
+  .operator-mastery-box {
+    padding: 6px 8px;
+  }
+
+  .operator-mastery-row {
+    font-size: 11px;
+    margin-bottom: 4px;
+  }
+
+  .operator-actions {
     gap: 8px;
+    padding-top: 6px;
+  }
+
+  .operator-actions .btn-primary,
+  .operator-actions .btn-secondary {
+    padding: 7px 12px;
+    font-size: 12px;
   }
 
   /* Stash Dual-Column */
