@@ -1,19 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { Operator } from '../types';
+import { Operator, OperatorStarLevel } from '../types';
 
 interface Props {
   operator: Operator;
   height?: number | string;
   compact?: boolean;
   className?: string;
+  imageSrc?: string;
+  frameImage?: string | null;
+  starLevel?: OperatorStarLevel;
 }
 
-export const OperatorAvatar: React.FC<Props> = ({ operator, height = 220, compact = false, className }) => {
+export const OperatorAvatar: React.FC<Props> = ({
+  operator,
+  height = 220,
+  compact = false,
+  className,
+  imageSrc,
+  frameImage,
+  starLevel
+}) => {
+  const resolvedSrc = imageSrc || operator.image;
   const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
-  }, [operator.image]);
+  }, [resolvedSrc]);
 
   return (
     <div
@@ -24,7 +36,7 @@ export const OperatorAvatar: React.FC<Props> = ({ operator, height = 220, compac
         height,
         overflow: 'hidden',
         background: `radial-gradient(circle at 50% 35%, ${operator.accent}24, #070b09 74%)`,
-        border: `1px solid ${operator.accent}44`,
+        border: frameImage ? '1px solid rgba(245, 176, 65, 0.6)' : `1px solid ${operator.accent}44`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center'
@@ -32,7 +44,7 @@ export const OperatorAvatar: React.FC<Props> = ({ operator, height = 220, compac
     >
       {!imgFailed ? (
         <img
-          src={operator.image}
+          src={resolvedSrc}
           alt={operator.name}
           onError={() => setImgFailed(true)}
           style={{
@@ -68,6 +80,45 @@ export const OperatorAvatar: React.FC<Props> = ({ operator, height = 220, compac
         </svg>
       )}
 
+      {/* Equipped Avatar Frame Overlay */}
+      {frameImage && (
+        <img
+          src={frameImage}
+          alt=""
+          style={{
+            position: 'absolute',
+            inset: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'fill',
+            pointerEvents: 'none',
+            zIndex: 2
+          }}
+        />
+      )}
+
+      {/* Star Level Pill */}
+      {starLevel && (
+        <div
+          style={{
+            position: 'absolute',
+            top: compact ? 4 : 8,
+            left: compact ? 4 : 8,
+            padding: compact ? '1px 5px' : '2px 7px',
+            background: 'rgba(6, 10, 8, 0.84)',
+            border: '1px solid rgba(245, 176, 65, 0.55)',
+            color: '#f5b041',
+            fontFamily: 'var(--font-mono)',
+            fontSize: compact ? 9 : 11,
+            fontWeight: 800,
+            letterSpacing: 1,
+            zIndex: 3
+          }}
+        >
+          {'★'.repeat(starLevel)}
+        </div>
+      )}
+
       {/* Corner Tag */}
       {!compact && (
         <div
@@ -83,7 +134,8 @@ export const OperatorAvatar: React.FC<Props> = ({ operator, height = 220, compac
             background: 'rgba(6, 10, 8, 0.82)',
             borderLeft: `2px solid ${operator.accent}`,
             fontFamily: 'var(--font-mono)',
-            fontSize: 11
+            fontSize: 11,
+            zIndex: 3
           }}
         >
           <span style={{ color: operator.accent, fontWeight: 700 }}>{operator.code}</span>

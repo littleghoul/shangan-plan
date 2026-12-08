@@ -14,6 +14,13 @@ import {
 } from 'lucide-react';
 import { BankManifestItem, NavTab, Operator, PlayerProfile } from '../types';
 import { MOTTO_LIST } from '../data/gameData';
+import {
+  getEffectiveOperatorImage,
+  getEquippedFrameImage,
+  getEquippedTitleItem,
+  getOperatorStarLevel,
+  getShowcasedCollectible
+} from '../utils/airdropEngine';
 import { sfx } from '../utils/sound';
 import { getTodayKey } from '../utils/storage';
 import { OperatorAvatar } from './OperatorAvatar';
@@ -65,6 +72,11 @@ export const LobbyView: React.FC<Props> = ({
   ];
 
   const claimableCount = dailyQuests.filter((q) => q.cur >= q.target && !claimedToday.includes(q.id)).length;
+  const equippedFrameImg = getEquippedFrameImage(profile);
+  const equippedTitle = getEquippedTitleItem(profile);
+  const showcasedCollectible = getShowcasedCollectible(profile);
+  const selectedOpStar = getOperatorStarLevel(profile, selectedOperator.id);
+  const selectedOpImage = getEffectiveOperatorImage(selectedOperator, profile);
 
   return (
     <div className="single-screen-lobby">
@@ -170,18 +182,19 @@ export const LobbyView: React.FC<Props> = ({
 
           <button
             className="mode-card"
-            style={{ padding: '10px 10px' }}
+            style={{ padding: '10px 10px', position: 'relative' }}
             onClick={() => {
               sfx.playClick();
               onNavigate('stash');
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--amber)', fontWeight: 800, fontSize: 12 }}>
-              <Package size={14} /> 战利品黑市
+              <Package size={14} /> 战利品 · 空投
             </div>
             <div style={{ fontSize: 10, color: 'var(--text-dim)', marginTop: 3 }}>
-              藏品 {profile.stash.length} 件
+              {profile.airdropKeys > 0 ? `空投密钥 ×${profile.airdropKeys}` : `藏品 ${profile.stash.length} 件`}
             </div>
+            {profile.airdropKeys > 0 && <span className="red-dot-badge">{profile.airdropKeys}</span>}
           </button>
 
           <button
@@ -233,8 +246,37 @@ export const LobbyView: React.FC<Props> = ({
           }}
           title="点击切换出战干员"
         >
-          <OperatorAvatar operator={selectedOperator} height={245} />
+          <OperatorAvatar
+            operator={selectedOperator}
+            imageSrc={selectedOpImage}
+            frameImage={equippedFrameImg}
+            starLevel={selectedOpStar}
+            height={245}
+          />
         </div>
+        {(equippedTitle || showcasedCollectible) && (
+          <div className="lobby-cosmetic-strip">
+            {equippedTitle && (
+              <span className="lobby-title-chip" title={`当前称号：${equippedTitle.name}`}>
+                <img src={equippedTitle.image} alt="" className="lobby-title-badge-img" />
+                <span>{equippedTitle.name}</span>
+              </span>
+            )}
+            {showcasedCollectible && (
+              <span
+                className="lobby-collectible-chip"
+                onClick={() => {
+                  sfx.playClick();
+                  onNavigate('stash');
+                }}
+                title={`陈列藏品：${showcasedCollectible.name}`}
+              >
+                <img src={showcasedCollectible.image} alt="" className="lobby-collectible-thumb" />
+                <span>{showcasedCollectible.shortName}</span>
+              </span>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Right Mission Title & Quick Deploy Action Hub */}
@@ -249,7 +291,8 @@ export const LobbyView: React.FC<Props> = ({
             答对开箱摸大红 · 3 连击触发火力全开 · 每 5 题博弈撤离。
           </div>
           <div style={{ marginTop: 8, padding: '6px 9px', background: 'rgba(0,0,0,0.45)', borderLeft: `2px solid ${selectedOperator.accent}`, fontSize: 11, color: '#d7ece0' }}>
-            当前出战：<strong>{selectedOperator.name}</strong> · 技能「{selectedOperator.skillTitle}」
+            当前出战：<strong>{selectedOperator.name}</strong>{' '}
+            <span style={{ color: '#f5b041', fontFamily: 'var(--font-mono)' }}>{'★'.repeat(selectedOpStar)}</span> · 技能「{selectedOperator.skillTitle}」
           </div>
         </div>
 

@@ -16,6 +16,15 @@ import { VaultView } from './components/VaultView';
 import { MOTTO_LIST, OPERATORS, ZONE_MAPS } from './data/gameData';
 import { BankManifestItem, NavTab, PlayerProfile, Question } from './types';
 import { trackAppLaunch } from './utils/analytics';
+import {
+  exchangeAirdropItem,
+  executeAirdropPull,
+  getEffectiveOperatorImage,
+  getEquippedFrameImage,
+  getEquippedTitleItem,
+  getOperatorStarLevel,
+  upgradeOperatorStar
+} from './utils/airdropEngine';
 import { sfx } from './utils/sound';
 import { addXpAndLevel, getTodayKey, loadProfile, saveProfile } from './utils/storage';
 import { checkForHotUpdate, registerServiceWorker } from './utils/updater';
@@ -169,6 +178,16 @@ export function App() {
     () => OPERATORS.find((o) => o.id === profile.selectedOperatorId) || OPERATORS[0],
     [profile.selectedOperatorId]
   );
+  const equippedTitle = useMemo(() => getEquippedTitleItem(profile), [profile]);
+  const equippedFrameImg = useMemo(() => getEquippedFrameImage(profile), [profile]);
+  const selectedOperatorStar = useMemo(
+    () => getOperatorStarLevel(profile, selectedOperator.id),
+    [profile, selectedOperator.id]
+  );
+  const selectedOperatorImage = useMemo(
+    () => getEffectiveOperatorImage(selectedOperator, profile),
+    [selectedOperator, profile]
+  );
 
   const startRaid = (cfg: RaidConfig) => {
     let pool: Question[] = [];
@@ -239,10 +258,13 @@ export function App() {
       const { xp, level } = addXpAndLevel(prev, result.xpGained);
       const today = getTodayKey();
       const sameDay = prev.claimedQuestsDate === today;
+      const shouldGrantFirstRaidKey = !prev.firstRaidKeyGranted;
 
-      return {
+      const next: PlayerProfile = {
         ...prev,
         hafuCoins: prev.hafuCoins + result.bonusCoins,
+        airdropKeys: prev.airdropKeys + (shouldGrantFirstRaidKey ? 1 : 0),
+        firstRaidKeyGranted: prev.firstRaidKeyGranted || shouldGrantFirstRaidKey,
         xp,
         level,
         todayMerit: prev.todayMerit + correctCount * 10 + (result.extracted ? 30 : 0),
@@ -259,10 +281,75 @@ export function App() {
         wrongIds: Array.from(wrongSet),
         stash: [...result.keptLoot, ...prev.stash]
       };
+      saveProfile(next);
+      return next;
     });
 
     setActiveRaid(null);
     setActiveTab('lobby');
+  };
+
+  const handleExecuteAirdropPull = (mode: 'single' | 'ten') => {
+    const res = executeAirdropPull(profile, mode);
+    if (!res.ok || !res.batch) {
+      return { ok: false, error: res.error };
+    }
+    // Atomic commit & synchronous persistence before animation renders
+    saveProfile(res.nextProfile);
+    setProfile(res.nextProfile);
+    return { ok: true, batch: res.batch };
+  };
+
+  const handleExchangeAirdropItem = (itemId: string) => {
+    const res = exchangeAirdropItem(profile, itemId);
+    if (!res.ok) {
+      return { ok: false, error: res.error };
+    }
+    saveProfile(res.nextProfile);
+    setProfile(res.nextProfile);
+    return { ok: true };
+  };
+
+  const handleUpgradeOperatorStar = (operatorId: string) => {
+    const res = upgradeOperatorStar(profile, operatorId);
+    if (!res.ok) return;
+    saveProfile(res.nextProfile);
+    setProfile(res.nextProfile);
+  };
+
+  const handleEquipSkin = (operatorId: string, skinId: string | null) => {
+    setProfile((p) => {
+      const nextEquipped = { ...p.equippedSkins };
+      if (skinId) nextEquipped[operatorId] = skinId;
+      else delete nextEquipped[operatorId];
+      const next = { ...p, equippedSkins: nextEquipped };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  const handleEquipTitle = (titleId: string | null) => {
+    setProfile((p) => {
+      const next = { ...p, equippedTitleId: titleId };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  const handleEquipFrame = (frameId: string | null) => {
+    setProfile((p) => {
+      const next = { ...p, equippedFrameId: frameId };
+      saveProfile(next);
+      return next;
+    });
+  };
+
+  const handleSelectShowcase = (collectibleId: string | null) => {
+    setProfile((p) => {
+      const next = { ...p, showcasedCollectibleId: collectibleId };
+      saveProfile(next);
+      return next;
+    });
   };
 
   const handleToggleFavorite = (qId: string) => {
@@ -297,6 +384,10 @@ export function App() {
         <CombatRaidView
           zone={activeRaid.config.zone}
           operator={selectedOperator}
+          operatorStar={selectedOperatorStar}
+          operatorImage={selectedOperatorImage}
+          frameImage={equippedFrameImg}
+          willGrantFirstRaidKey={!profile.firstRaidKeyGranted}
           questions={activeRaid.questions}
           equippedSupplies={activeRaid.config.equippedSupplies}
           favoriteIds={profile.favoriteIds}
@@ -390,6 +481,8 @@ export function App() {
                   : p
               )
             }
+            onUpgradeOperatorStar={handleUpgradeOperatorStar}
+            onEquipSkin={handleEquipSkin}
           />
         ) : activeTab === 'stash' ? (
           <StashView
@@ -426,6 +519,12 @@ export function App() {
                   : p
               )
             }
+            onExecutePull={handleExecuteAirdropPull}
+            onExchangeItem={handleExchangeAirdropItem}
+            onEquipSkin={handleEquipSkin}
+            onEquipTitle={handleEquipTitle}
+            onEquipFrame={handleEquipFrame}
+            onSelectShowcase={handleSelectShowcase}
           />
         ) : (
           <VaultView
@@ -440,11 +539,17 @@ export function App() {
 
       {/* Bottom Persistent Tactical Bar */}
       <footer className="bottom-bar">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--green)', boxShadow: '0 0 8px var(--green)' }} />
           <strong style={{ fontSize: 13 }}>{profile.callsign}</strong>
+          {equippedTitle && (
+            <span className="bottom-title-pill">
+              <img src={equippedTitle.image} alt="" style={{ height: 14, width: 'auto', objectFit: 'contain' }} />
+              {equippedTitle.name}
+            </span>
+          )}
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
-            // {selectedOperator.code} {selectedOperator.name}
+            // {selectedOperator.code} {selectedOperator.name} {'★'.repeat(selectedOperatorStar)}
           </span>
         </div>
 

@@ -1,6 +1,15 @@
-import { PlayerProfile } from '../types';
+import { OperatorStarLevel, PlayerProfile } from '../types';
 
 const STORAGE_KEY = 'shangan_plan_profile_v2';
+
+export const DEFAULT_OPERATOR_STARS: Record<string, OperatorStarLevel> = {
+  'op-01': 1,
+  'op-02': 1,
+  'op-03': 1,
+  'op-04': 1,
+  'op-05': 1,
+  'op-06': 1
+};
 
 export const DEFAULT_PROFILE: PlayerProfile = {
   callsign: '特遣指挥官',
@@ -36,8 +45,70 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   todayMaxCombo: 0,
   todayExtracted: 0,
   claimedQuestsDate: '',
-  claimedQuestIds: []
+  claimedQuestIds: [],
+  // Phase 1: Tactical Airdrop & Progression defaults
+  airdropKeys: 0,
+  starVouchers: 0,
+  airdropPityCount: 0,
+  airdropTotalPulls: 0,
+  firstRaidKeyGranted: false,
+  lastAirdropResult: null,
+  operatorChips: 0,
+  operatorStars: { ...DEFAULT_OPERATOR_STARS },
+  unlockedSkins: [],
+  equippedSkins: {},
+  unlockedCollectibles: [],
+  showcasedCollectibleId: null,
+  unlockedTitles: [],
+  equippedTitleId: null,
+  unlockedFrames: [],
+  equippedFrameId: null
 };
+
+export function normalizeProfile(parsed: Partial<PlayerProfile> | null | undefined): PlayerProfile {
+  const src = parsed || {};
+  const mergedStars: Record<string, OperatorStarLevel> = { ...DEFAULT_OPERATOR_STARS };
+  if (src.operatorStars && typeof src.operatorStars === 'object') {
+    for (const [opId, val] of Object.entries(src.operatorStars)) {
+      if (val === 1 || val === 2 || val === 3) {
+        mergedStars[opId] = val;
+      }
+    }
+  }
+
+  return {
+    ...DEFAULT_PROFILE,
+    ...src,
+    supplies: { ...DEFAULT_PROFILE.supplies, ...(src.supplies || {}) },
+    bankStats: { ...(src.bankStats || {}) },
+    wrongIds: Array.isArray(src.wrongIds) ? src.wrongIds : [],
+    favoriteIds: Array.isArray(src.favoriteIds) ? src.favoriteIds : [],
+    unlockedOperators: Array.isArray(src.unlockedOperators) ? src.unlockedOperators : [...DEFAULT_PROFILE.unlockedOperators],
+    stash: Array.isArray(src.stash) ? src.stash : [],
+    redeemedCodes: Array.isArray(src.redeemedCodes) ? src.redeemedCodes : [],
+    claimedQuestIds: Array.isArray(src.claimedQuestIds) ? src.claimedQuestIds : [],
+    airdropKeys: typeof src.airdropKeys === 'number' && src.airdropKeys >= 0 ? Math.floor(src.airdropKeys) : 0,
+    starVouchers: typeof src.starVouchers === 'number' && src.starVouchers >= 0 ? Math.floor(src.starVouchers) : 0,
+    airdropPityCount:
+      typeof src.airdropPityCount === 'number' && src.airdropPityCount >= 0
+        ? Math.min(29, Math.floor(src.airdropPityCount))
+        : 0,
+    airdropTotalPulls:
+      typeof src.airdropTotalPulls === 'number' && src.airdropTotalPulls >= 0 ? Math.floor(src.airdropTotalPulls) : 0,
+    firstRaidKeyGranted: Boolean(src.firstRaidKeyGranted),
+    lastAirdropResult: src.lastAirdropResult ?? null,
+    operatorChips: typeof src.operatorChips === 'number' && src.operatorChips >= 0 ? Math.floor(src.operatorChips) : 0,
+    operatorStars: mergedStars,
+    unlockedSkins: Array.isArray(src.unlockedSkins) ? src.unlockedSkins : [],
+    equippedSkins: src.equippedSkins && typeof src.equippedSkins === 'object' ? { ...src.equippedSkins } : {},
+    unlockedCollectibles: Array.isArray(src.unlockedCollectibles) ? src.unlockedCollectibles : [],
+    showcasedCollectibleId: typeof src.showcasedCollectibleId === 'string' ? src.showcasedCollectibleId : null,
+    unlockedTitles: Array.isArray(src.unlockedTitles) ? src.unlockedTitles : [],
+    equippedTitleId: typeof src.equippedTitleId === 'string' ? src.equippedTitleId : null,
+    unlockedFrames: Array.isArray(src.unlockedFrames) ? src.unlockedFrames : [],
+    equippedFrameId: typeof src.equippedFrameId === 'string' ? src.equippedFrameId : null
+  };
+}
 
 export function getTodayKey(): string {
   const d = new Date();
@@ -47,16 +118,11 @@ export function getTodayKey(): string {
 export function loadProfile(): PlayerProfile {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_PROFILE;
+    if (!raw) return normalizeProfile(null);
     const parsed = JSON.parse(raw);
-    return {
-      ...DEFAULT_PROFILE,
-      ...parsed,
-      supplies: { ...DEFAULT_PROFILE.supplies, ...(parsed.supplies || {}) },
-      bankStats: { ...(parsed.bankStats || {}) }
-    };
+    return normalizeProfile(parsed);
   } catch {
-    return DEFAULT_PROFILE;
+    return normalizeProfile(null);
   }
 }
 

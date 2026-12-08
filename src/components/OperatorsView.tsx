@@ -1,7 +1,14 @@
 import React, { useState } from 'react';
-import { Check, Lock, Sparkles, Zap } from 'lucide-react';
+import { ArrowUpCircle, Check, Lock, Sparkles, Star, Zap } from 'lucide-react';
+import { AIRDROP_POOL_CONFIG, AIRDROP_SKINS } from '../data/airdropConfig';
 import { OPERATORS } from '../data/gameData';
-import { PlayerProfile } from '../types';
+import { OperatorStarLevel, PlayerProfile } from '../types';
+import {
+  getEffectiveOperatorImage,
+  getEquippedFrameImage,
+  getOperatorStarBonuses,
+  getOperatorStarLevel
+} from '../utils/airdropEngine';
 import { sfx } from '../utils/sound';
 import { OperatorAvatar } from './OperatorAvatar';
 
@@ -10,13 +17,34 @@ interface Props {
   onSelectOperator: (id: string) => void;
   onConfirmAndReturn: (id: string) => void;
   onUnlockOperator: (id: string, cost: number) => void;
+  onUpgradeOperatorStar: (operatorId: string) => void;
+  onEquipSkin: (operatorId: string, skinId: string | null) => void;
 }
 
-export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onConfirmAndReturn, onUnlockOperator }) => {
+export const OperatorsView: React.FC<Props> = ({
+  profile,
+  onSelectOperator,
+  onConfirmAndReturn,
+  onUnlockOperator,
+  onUpgradeOperatorStar,
+  onEquipSkin
+}) => {
   const [inspectId, setInspectId] = useState(profile.selectedOperatorId);
   const op = OPERATORS.find((o) => o.id === inspectId) || OPERATORS[0];
   const isUnlocked = profile.unlockedOperators.includes(op.id);
   const isSelected = profile.selectedOperatorId === op.id;
+
+  const currentStar = getOperatorStarLevel(profile, op.id);
+  const currentTier = getOperatorStarBonuses(op.id, currentStar);
+  const nextStar = currentStar < 3 ? ((currentStar + 1) as OperatorStarLevel) : null;
+  const nextTier = nextStar ? getOperatorStarBonuses(op.id, nextStar) : null;
+  const nextChipCost = nextStar ? AIRDROP_POOL_CONFIG.chipCostsByTargetStar[nextStar as 2 | 3] : 0;
+  const canUpgrade = isUnlocked && nextStar !== null && profile.operatorChips >= nextChipCost;
+
+  const opSkins = AIRDROP_SKINS.filter((s) => s.operatorId === op.id && profile.unlockedSkins.includes(s.id));
+  const equippedSkinId = profile.equippedSkins?.[op.id] || null;
+  const effectiveImage = getEffectiveOperatorImage(op, profile);
+  const equippedFrame = getEquippedFrameImage(profile);
 
   const relatedStats = op.bankIds.reduce(
     (acc, bid) => {
@@ -37,11 +65,13 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onCo
       <div className="tac-panel operator-roster-panel">
         <div className="tac-panel-title">
           <span>特战干员名录 // 6 OPERATORS</span>
+          <span style={{ color: 'var(--amber)' }}>芯片 ×{profile.operatorChips}</span>
         </div>
         <div className="operator-roster-list">
           {OPERATORS.map((item) => {
             const unlocked = profile.unlockedOperators.includes(item.id);
             const active = item.id === op.id;
+            const star = getOperatorStarLevel(profile, item.id);
             return (
               <button
                 key={item.id}
@@ -61,6 +91,7 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onCo
                       {item.code}
                     </span>
                     {item.name}
+                    <span style={{ fontSize: 10, color: '#f5b041', marginLeft: 4 }}>{'★'.repeat(star)}</span>
                   </div>
                   <div className="operator-roster-spec">{item.specialty}</div>
                 </div>
@@ -80,7 +111,14 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onCo
       {/* Right Operator Spotlight */}
       <div className="tac-panel operator-spotlight">
         <div className="operator-avatar-col">
-          <OperatorAvatar operator={op} height="100%" className="operator-spotlight-avatar" />
+          <OperatorAvatar
+            operator={op}
+            imageSrc={effectiveImage}
+            frameImage={equippedFrame}
+            starLevel={currentStar}
+            height="100%"
+            className="operator-spotlight-avatar"
+          />
         </div>
 
         <div className="operator-info-col">
@@ -89,6 +127,18 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onCo
               <h2 className="operator-name">{op.name}</h2>
               <span className="operator-role-tag" style={{ color: op.accent, borderColor: `${op.accent}55` }}>
                 {op.code} // {op.role}
+              </span>
+              <span
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 11,
+                  color: '#f5b041',
+                  padding: '2px 7px',
+                  border: '1px solid rgba(245, 176, 65, 0.45)',
+                  background: 'rgba(245, 176, 65, 0.1)'
+                }}
+              >
+                {currentStar}★ {'★'.repeat(currentStar)}
               </span>
             </div>
             <p className="operator-quote">“{op.quote}”</p>
@@ -100,7 +150,7 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onCo
                 <div className="operator-skill-title" style={{ color: 'var(--amber)' }}>
                   <Sparkles size={13} /> 被动天赋 · {op.passiveTitle}
                 </div>
-                <div className="operator-skill-desc">{op.passiveDesc}</div>
+                <div className="operator-skill-desc">{currentTier.passiveText}</div>
               </div>
 
               <div
@@ -108,13 +158,84 @@ export const OperatorsView: React.FC<Props> = ({ profile, onSelectOperator, onCo
                 style={{ background: 'rgba(34,255,102,0.06)', borderColor: `${op.accent}55` }}
               >
                 <div className="operator-skill-title" style={{ color: op.accent }}>
-                  <Zap size={13} /> 主动技能 · {op.skillTitle}（连击 3 充能）
+                  <Zap size={13} /> 主动技能 · {op.skillTitle}（{currentTier.skillChargeNeed} 连击充能）
                 </div>
                 <div className="operator-skill-desc" style={{ color: '#d7ece0' }}>
-                  {op.skillDesc}
+                  {currentTier.skillText}
                 </div>
               </div>
             </div>
+
+            {/* Star Progression Panel */}
+            <div className="operator-star-panel">
+              <div className="operator-star-header">
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5, color: '#f5b041', fontWeight: 800 }}>
+                  <Star size={13} fill="#f5b041" /> 干员升星（通用芯片 ×{profile.operatorChips}）
+                </span>
+                {nextStar && nextTier ? (
+                  <button
+                    className={canUpgrade ? 'btn-primary' : 'btn-secondary'}
+                    disabled={!canUpgrade}
+                    style={{ padding: '4px 10px', fontSize: 11 }}
+                    onClick={() => {
+                      sfx.playExtract();
+                      onUpgradeOperatorStar(op.id);
+                    }}
+                  >
+                    <ArrowUpCircle size={12} />
+                    消耗 {nextChipCost} 芯片升至 {nextStar}★
+                  </button>
+                ) : (
+                  <span style={{ fontSize: 11, color: 'var(--green)', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                    MAX 3★ 已满星
+                  </span>
+                )}
+              </div>
+              <div className="operator-star-preview">
+                {nextStar && nextTier ? (
+                  <>
+                    <span style={{ color: 'var(--text-dim)' }}>升至 {nextStar}★ 实战变化：</span>
+                    <span style={{ color: '#e8f5ee', fontWeight: 700 }}>{nextTier.summary}</span>
+                  </>
+                ) : (
+                  <span style={{ color: 'var(--text-dim)' }}>已解锁全部星级实战成长：{currentTier.summary}</span>
+                )}
+              </div>
+            </div>
+
+            {/* Unlocked Skin Switcher (e.g. 言羽 · 夜航) */}
+            {opSkins.length > 0 && (
+              <div className="operator-skin-row">
+                <span style={{ fontSize: 11, color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>干员涂装：</span>
+                <button
+                  className={!equippedSkinId ? 'btn-primary' : 'btn-secondary'}
+                  style={{ padding: '3px 9px', fontSize: 11 }}
+                  onClick={() => {
+                    sfx.playClick();
+                    onEquipSkin(op.id, null);
+                  }}
+                >
+                  默认涂装
+                </button>
+                {opSkins.map((skin) => {
+                  const isEq = equippedSkinId === skin.id;
+                  return (
+                    <button
+                      key={skin.id}
+                      className={isEq ? 'btn-primary' : 'btn-secondary'}
+                      style={{ padding: '3px 9px', fontSize: 11 }}
+                      onClick={() => {
+                        sfx.playSkill();
+                        onEquipSkin(op.id, skin.id);
+                      }}
+                    >
+                      {skin.shortName}
+                      {isEq ? ' · 已装备' : ''}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="operator-mastery-box">
               <div className="operator-mastery-row">

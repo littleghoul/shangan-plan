@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { BarChart3, CloudDownload, Download, MessageSquarePlus, RotateCcw, Save, Settings, Upload, Volume2, X } from 'lucide-react';
 import { PlayerProfile } from '../types';
-import { DEFAULT_PROFILE } from '../utils/storage';
+import { DEFAULT_PROFILE, normalizeProfile } from '../utils/storage';
 import { sfx } from '../utils/sound';
 
 interface Props {
@@ -61,7 +61,7 @@ export const SettingsModal: React.FC<Props> = ({
     try {
       const parsed = JSON.parse(await file.text());
       if (typeof parsed.hafuCoins !== 'number') throw new Error('无效的存档文件');
-      onUpdateProfile({ ...DEFAULT_PROFILE, ...parsed });
+      onUpdateProfile(normalizeProfile(parsed));
       sfx.playExtract();
       setMsg('存档恢复成功！');
     } catch {

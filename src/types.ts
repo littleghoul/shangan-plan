@@ -80,6 +80,34 @@ export interface BankStat {
   correct: number;
 }
 
+export type AirdropItemKind = 'skin' | 'collectible' | 'frame' | 'title' | 'chip' | 'voucher';
+
+export type OperatorStarLevel = 1 | 2 | 3;
+
+export interface AirdropPullRecord {
+  itemId: string;
+  name: string;
+  kind: AirdropItemKind;
+  rarity: Rarity;
+  quantity: number;
+  image: string;
+  isNew: boolean;
+  convertedVouchers: number;
+  conversionReason?: 'duplicate' | 'max_stars';
+  pityTriggered?: 'gold' | 'purple';
+}
+
+export interface AirdropPullBatch {
+  id: string;
+  poolId: string;
+  mode: 'single' | 'ten';
+  timestamp: number;
+  costType: 'coins' | 'key';
+  costAmount: number;
+  results: AirdropPullRecord[];
+  pityAfter: number;
+}
+
 export interface PlayerProfile {
   callsign: string;
   hafuCoins: number;
@@ -110,6 +138,23 @@ export interface PlayerProfile {
   todayExtracted: number;
   claimedQuestsDate: string;
   claimedQuestIds: string[];
+  // Phase 1: Tactical Airdrop & Progression
+  airdropKeys: number;
+  starVouchers: number;
+  airdropPityCount: number;
+  airdropTotalPulls: number;
+  firstRaidKeyGranted: boolean;
+  lastAirdropResult: AirdropPullBatch | null;
+  operatorChips: number;
+  operatorStars: Record<string, OperatorStarLevel>;
+  unlockedSkins: string[];
+  equippedSkins: Record<string, string>;
+  unlockedCollectibles: string[];
+  showcasedCollectibleId: string | null;
+  unlockedTitles: string[];
+  equippedTitleId: string | null;
+  unlockedFrames: string[];
+  equippedFrameId: string | null;
 }
 
 export type NavTab = 'lobby' | 'deploy' | 'operators' | 'stash' | 'vault';

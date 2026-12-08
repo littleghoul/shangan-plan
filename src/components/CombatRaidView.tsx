@@ -16,7 +16,8 @@ import {
   Zap
 } from 'lucide-react';
 import { HIT_CALLOUTS, MISS_ROASTS, RARITY_META, rollLoot } from '../data/gameData';
-import { LootItem, Operator, Question, ZoneMap } from '../types';
+import { LootItem, Operator, OperatorStarLevel, Question, ZoneMap } from '../types';
+import { getOperatorStarBonuses } from '../utils/airdropEngine';
 import { sfx } from '../utils/sound';
 import { trackExtractionSuccess, trackQuestionAnswered } from '../utils/analytics';
 import { OperatorAvatar } from './OperatorAvatar';
@@ -34,6 +35,10 @@ export interface RaidResult {
 interface Props {
   zone: ZoneMap;
   operator: Operator;
+  operatorStar: OperatorStarLevel;
+  operatorImage: string;
+  frameImage: string | null;
+  willGrantFirstRaidKey?: boolean;
   questions: Question[];
   equippedSupplies: string[];
   favoriteIds: string[];
@@ -44,12 +49,18 @@ interface Props {
 export const CombatRaidView: React.FC<Props> = ({
   zone,
   operator,
+  operatorStar,
+  operatorImage,
+  frameImage,
+  willGrantFirstRaidKey = false,
   questions,
   equippedSupplies,
   favoriteIds,
   onToggleFavorite,
   onFinishRaid
 }) => {
+  const starBonuses = useMemo(() => getOperatorStarBonuses(operator.id, operatorStar), [operator.id, operatorStar]);
+  const skillChargeNeed = starBonuses.skillChargeNeed;
   const maxArmor = zone.baseArmor + (equippedSupplies.includes('plate') ? 1 : 0);
   const safeSlots = 1 + (operator.id === 'op-03' ? 1 : 0) + (equippedSupplies.includes('safebox') ? 1 : 0);
 
@@ -60,7 +71,7 @@ export const CombatRaidView: React.FC<Props> = ({
   const [frozenSec, setFrozenSec] = useState(0);
   const [combo, setCombo] = useState(0);
   const [maxCombo, setMaxCombo] = useState(0);
-  const [skillCharge, setSkillCharge] = useState(equippedSupplies.includes('stim') ? 3 : 0);
+  const [skillCharge, setSkillCharge] = useState(equippedSupplies.includes('stim') ? skillChargeNeed : 0);
   const [doubleLootActive, setDoubleLootActive] = useState(false);
   const [roastLine, setRoastLine] = useState<string | null>(null);
 
@@ -113,23 +124,35 @@ export const CombatRaidView: React.FC<Props> = ({
         setRoastLine(null);
 
         const chargeGain = operator.id === 'op-04' && currentQ.bankId === 'tech_sense' ? 2 : 1;
-        setSkillCharge((c) => Math.min(3, c + chargeGain));
+        setSkillCharge((c) => Math.min(skillChargeNeed, c + chargeGain));
 
+        const yanyuMult = starBonuses.yanyuCoinBonusMult ?? 1.2;
         const coinBonus =
           operator.id === 'op-01' && currentQ.bankId === 'logic_filling'
-            ? Math.round(18 * zone.rewardMultiplier * 1.2)
+            ? Math.round(18 * zone.rewardMultiplier * yanyuMult)
             : Math.round(15 * zone.rewardMultiplier);
         const overdriveMult = nextCombo >= 3 ? 1.5 : 1;
-        setBonusCoins((b) => b + Math.round((coinBonus + (isBossQuestion ? 25 : 0)) * overdriveMult));
+        const doubleLootCoinBonus =
+          doubleLootActive && operator.id === 'op-05' ? (starBonuses.wenmoDoubleLootBonusCoins ?? 0) : 0;
+        setBonusCoins(
+          (b) => b + Math.round((coinBonus + (isBossQuestion ? 25 : 0)) * overdriveMult) + doubleLootCoinBonus
+        );
 
         // Roll loot box! Boss question guarantees Epic/Gold/Red
-        const valBonus = operator.id === 'op-05' ? 1.15 : 1;
+        const valBonus = operator.id === 'op-05' ? (starBonuses.wenmoLootValueMult ?? 1.15) : 1;
         const lootCount = doubleLootActive ? 2 : 1;
+        const doubleLootQualityBoost =
+          doubleLootActive && operator.id === 'op-05' ? (starBonuses.wenmoDoubleLootQualityBoost ?? 0) : 0;
         if (doubleLootActive) setDoubleLootActive(false);
+
+        const luojiNeed = starBonuses.luojiLootComboNeed ?? 3;
+        const luojiBonus = starBonuses.luojiLootComboBonus ?? 3;
+        const effectiveCombo =
+          nextCombo + (operator.id === 'op-02' && nextCombo >= luojiNeed ? luojiBonus : 0) + doubleLootQualityBoost;
 
         const drops: LootItem[] = [];
         for (let i = 0; i < lootCount; i++) {
-          const drop = rollLoot(zone, nextCombo + (operator.id === 'op-02' && nextCombo >= 3 ? 3 : 0), wave, valBonus, isBossQuestion);
+          const drop = rollLoot(zone, effectiveCombo, wave, valBonus, isBossQuestion);
           drops.push(drop);
         }
         setRecentLoot(drops);
@@ -182,7 +205,7 @@ export const CombatRaidView: React.FC<Props> = ({
         });
       }
     },
-    [selectedOpt, phase, currentQ, combo, operator.id, zone, wave, doubleLootActive, safeSlots]
+    [selectedOpt, phase, currentQ, combo, operator.id, zone, wave, doubleLootActive, safeSlots, skillChargeNeed, starBonuses]
   );
 
   // Countdown timer
@@ -205,7 +228,7 @@ export const CombatRaidView: React.FC<Props> = ({
   }, [phase, isAnswered, frozenSec, handleTimeoutOrAnswer]);
 
   const handleActivateSkill = useCallback(() => {
-    if (skillCharge < 3 || isAnswered || phase !== 'fighting') return;
+    if (skillCharge < skillChargeNeed || isAnswered || phase !== 'fighting') return;
     sfx.playSkill();
     setSkillCharge(0);
 
@@ -216,23 +239,35 @@ export const CombatRaidView: React.FC<Props> = ({
       const picked = wrongs.sort(() => Math.random() - 0.5).slice(0, 2);
       setEliminatedOpts((prev) => [...prev, ...picked]);
     } else if (operator.skillType === 'freezeTime') {
-      setFrozenSec(25);
+      setFrozenSec(starBonuses.luojiFreezeSec ?? 25);
     } else if (operator.skillType === 'showHint') {
-      const firstSentence = currentQ.explanation.split(/[。\n]/)[0] || currentQ.explanation.slice(0, 60);
-      setHintText(`情报解码提示：${firstSentence}……`);
+      const sentences = currentQ.explanation.split(/[。\n]/).filter((s) => s.trim().length > 0);
+      const count = starBonuses.fazhengHintSentences ?? 1;
+      const snippet = sentences.slice(0, count).join('。') || currentQ.explanation.slice(0, 60);
+      setHintText(`情报解码提示：${snippet}……`);
+      if (starBonuses.fazhengHintExtraSec) {
+        setTimeLeft((t) => t + (starBonuses.fazhengHintExtraSec || 0));
+      }
+      if (starBonuses.fazhengHintEliminateCount && starBonuses.fazhengHintEliminateCount > 0) {
+        const wrongs = (['A', 'B', 'C', 'D'] as const).filter(
+          (k) => k !== currentQ.answer && currentQ[k] && !eliminatedOpts.includes(k)
+        );
+        const picked = wrongs.sort(() => Math.random() - 0.5).slice(0, starBonuses.fazhengHintEliminateCount);
+        setEliminatedOpts((prev) => [...prev, ...picked]);
+      }
     } else if (operator.skillType === 'skipSafe') {
-      setBonusCoins((b) => b + 12);
+      setBonusCoins((b) => b + (starBonuses.kexingSkipCoins ?? 12));
       setQIndex((i) => i + 1);
-      setTimeLeft(zone.timePerQuestion);
+      setTimeLeft(zone.timePerQuestion + (starBonuses.kexingNextExtraSec ?? 0));
       setEliminatedOpts([]);
       setHintText(null);
     } else if (operator.skillType === 'healArmor') {
       setArmor((a) => Math.min(maxArmor + 1, a + 1));
-      setTimeLeft((t) => t + 10);
+      setTimeLeft((t) => t + (starBonuses.anlanHealExtraSec ?? 10));
     } else if (operator.skillType === 'doubleLoot') {
       setDoubleLootActive(true);
     }
-  }, [skillCharge, isAnswered, phase, operator.skillType, currentQ, eliminatedOpts, zone.timePerQuestion, maxArmor]);
+  }, [skillCharge, skillChargeNeed, isAnswered, phase, operator.skillType, currentQ, eliminatedOpts, zone.timePerQuestion, maxArmor, starBonuses]);
 
   const handleNextQuestion = useCallback(() => {
     if (!isAnswered || armor <= 0) return;
@@ -315,14 +350,15 @@ export const CombatRaidView: React.FC<Props> = ({
 
   const finalizeAndExit = () => {
     const extracted = finalOutcome === 'extracted';
-    const extraOpBonus = extracted && operator.id === 'op-06' ? 80 : 0;
+    const extraOpBonus = extracted && operator.id === 'op-06' ? (starBonuses.anlanExtractCoins ?? 80) : 0;
+    const extraOpXp = extracted && operator.id === 'op-06' ? (starBonuses.anlanExtractXp ?? 20) : 0;
     const correctCount = records.filter((r) => r.correct).length;
     onFinishRaid({
       extracted,
       keptLoot: extracted ? [...safeBox, ...backpack] : [...safeBox],
       lostLoot: extracted ? [] : [...backpack],
       bonusCoins: bonusCoins + extraOpBonus,
-      xpGained: correctCount * 12 + (extracted ? 25 : 8) + (extracted && operator.id === 'op-06' ? 20 : 0),
+      xpGained: correctCount * 12 + (extracted ? 25 : 8) + extraOpXp,
       maxCombo,
       answeredRecords: records
     });
@@ -403,7 +439,14 @@ export const CombatRaidView: React.FC<Props> = ({
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="tac-panel" style={{ padding: 12 }}>
             <div style={{ display: 'grid', gridTemplateColumns: '84px 1fr', gap: 12, alignItems: 'center' }}>
-              <OperatorAvatar operator={operator} height={104} compact />
+              <OperatorAvatar
+                operator={operator}
+                imageSrc={operatorImage}
+                frameImage={frameImage}
+                starLevel={operatorStar}
+                height={104}
+                compact
+              />
               <div>
                 <div style={{ fontWeight: 800, fontSize: 15 }}>
                   {operator.name}{' '}
@@ -435,13 +478,13 @@ export const CombatRaidView: React.FC<Props> = ({
 
             {/* Active Skill Button */}
             <button
-              className={skillCharge >= 3 && !isAnswered ? 'btn-primary pulse-green' : 'btn-secondary'}
-              disabled={skillCharge < 3 || isAnswered}
+              className={skillCharge >= skillChargeNeed && !isAnswered ? 'btn-primary pulse-green' : 'btn-secondary'}
+              disabled={skillCharge < skillChargeNeed || isAnswered}
               onClick={handleActivateSkill}
               style={{ width: '100%', marginTop: 12, padding: '9px 12px', fontSize: 12 }}
             >
               <Zap size={14} />
-              [Q] {operator.skillTitle} ({skillCharge}/3)
+              [Q] {operator.skillTitle} ({skillCharge}/{skillChargeNeed})
             </button>
             {doubleLootActive && (
               <div style={{ fontSize: 11, color: 'var(--amber)', marginTop: 6, textAlign: 'center' }}>
@@ -511,13 +554,13 @@ export const CombatRaidView: React.FC<Props> = ({
                 </span>
               </div>
               <button
-                className={skillCharge >= 3 && !isAnswered ? 'btn-primary pulse-green' : 'btn-secondary'}
-                disabled={skillCharge < 3 || isAnswered}
+                className={skillCharge >= skillChargeNeed && !isAnswered ? 'btn-primary pulse-green' : 'btn-secondary'}
+                disabled={skillCharge < skillChargeNeed || isAnswered}
                 onClick={handleActivateSkill}
                 style={{ padding: '6px 10px', fontSize: 11 }}
               >
                 <Zap size={13} />
-                {operator.skillTitle} ({skillCharge}/3)
+                {operator.skillTitle} ({skillCharge}/{skillChargeNeed})
               </button>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8, flexWrap: 'wrap' }}>
@@ -836,7 +879,23 @@ export const CombatRaidView: React.FC<Props> = ({
               </div>
             )}
 
-            <button className="btn-primary" style={{ width: '100%', marginTop: 20 }} onClick={finalizeAndExit}>
+            {willGrantFirstRaidKey && (
+              <div
+                style={{
+                  marginTop: 12,
+                  padding: '8px 12px',
+                  background: 'rgba(245, 176, 65, 0.14)',
+                  border: '1px solid rgba(245, 176, 65, 0.55)',
+                  color: '#f5b041',
+                  fontSize: 12,
+                  fontWeight: 700
+                }}
+              >
+                首局行动奖励：额外获赠「空投密钥 ×1」，可前往「战利品仓 → 战术空投」免费体验一次开箱！
+              </div>
+            )}
+
+            <button className="btn-primary" style={{ width: '100%', marginTop: 16 }} onClick={finalizeAndExit}>
               返回行动基地 · 结算战果
             </button>
           </div>
