@@ -3,6 +3,7 @@ import { BarChart3, CloudDownload, Download, MessageSquarePlus, RotateCcw, Save,
 import { PlayerProfile } from '../types';
 import { DEFAULT_PROFILE, normalizeProfile } from '../utils/storage';
 import { sfx } from '../utils/sound';
+import { voice } from '../utils/voice';
 
 interface Props {
   profile: PlayerProfile;
@@ -180,22 +181,41 @@ export const SettingsModal: React.FC<Props> = ({
               />
             </div>
 
-            <button
-              className="btn-secondary"
-              style={{ marginTop: 18, justifyContent: 'space-between' }}
-              onClick={() => {
-                sfx.playClick();
-                setVoiceEnabled((v) => !v);
-              }}
-            >
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <Volume2 size={14} color={voiceEnabled ? '#22ff66' : '#586c63'} />
-                战术语音播报
-              </span>
-              <span style={{ color: voiceEnabled ? 'var(--green)' : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
-                {voiceEnabled ? 'ON' : 'OFF'}
-              </span>
-            </button>
+            <div style={{ display: 'flex', gap: 6, marginTop: 18 }}>
+              <button
+                className="btn-secondary"
+                style={{ flex: 1, justifyContent: 'space-between' }}
+                onClick={() => {
+                  sfx.playClick();
+                  setVoiceEnabled((v) => {
+                    const nextVal = !v;
+                    voice.enabled = nextVal;
+                    if (!nextVal) voice.stop();
+                    return nextVal;
+                  });
+                }}
+              >
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+                  <Volume2 size={14} color={voiceEnabled ? '#22ff66' : '#586c63'} />
+                  战术语音播报
+                </span>
+                <span style={{ color: voiceEnabled ? 'var(--green)' : 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                  {voiceEnabled ? 'ON' : 'OFF'}
+                </span>
+              </button>
+              <button
+                className="btn-secondary"
+                style={{ padding: '8px 10px', fontSize: 12, borderColor: 'var(--green)', color: 'var(--green)' }}
+                onClick={() => {
+                  voice.enabled = true;
+                  setVoiceEnabled(true);
+                  voice.playHq('deploy_dam', { priority: 'critical' });
+                  setMsg('正在试听战术总台语音...');
+                }}
+              >
+                试听
+              </button>
+            </div>
           </div>
 
           <button className="btn-primary" onClick={handleSave} style={{ marginTop: 4 }}>

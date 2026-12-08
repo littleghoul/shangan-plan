@@ -80,6 +80,8 @@ export const OperatorsView: React.FC<Props> = ({
                 onClick={() => {
                   sfx.playTab();
                   setInspectId(item.id);
+                  const skinForItem = profile.equippedSkins?.[item.id] || null;
+                  voice.playOperator(item.id, 'select', skinForItem, { priority: 'low' });
                 }}
                 style={{
                   background: active ? 'rgba(34,255,102,0.14)' : 'rgba(255,255,255,0.02)',
