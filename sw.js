@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quanneng-starpath-v2.8.0';
+const CACHE_NAME = 'quanneng-starpath-v2.8.1';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -24,8 +24,9 @@ self.addEventListener('fetch', (event) => {
   // Network-first for HTML & JS/CSS so hot updates apply immediately when online, fallback to cache offline
   if (event.request.mode === 'navigate' || url.pathname.endsWith('.html')) {
     event.respondWith(
-      fetch(event.request)
+      fetch(event.request, { cache: 'no-store' })
         .then((res) => {
+          if (!res.ok) return res;
           const copy = res.clone();
           caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
           return res;
