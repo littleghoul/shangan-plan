@@ -1,12 +1,14 @@
 import { getTodayKey } from './storage';
 
 const BASE = 'https://abacus.jasoncameron.dev';
+const localPreview = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
 const NS = 'quanneng-starpath-v1';
 
 const KEY_INSTALLED = 'qn_analytics_installed_v1';
 const KEY_DAU_DATE = 'qn_analytics_dau_date_v1';
 
 async function hit(key: string): Promise<number | null> {
+  if (localPreview) return 0;
   try {
     const res = await fetch(`${BASE}/hit/${NS}/${key}`, { cache: 'no-store' });
     if (!res.ok) return null;
@@ -18,6 +20,7 @@ async function hit(key: string): Promise<number | null> {
 }
 
 async function get(key: string): Promise<number> {
+  if (localPreview) return 0;
   try {
     const res = await fetch(`${BASE}/get/${NS}/${key}`, { cache: 'no-store' });
     if (!res.ok) return 0;
@@ -34,6 +37,7 @@ function getTodayDauKey(): string {
 
 /** Call once on app startup to anonymously record unique device install & daily active user */
 export function trackAppLaunch(): void {
+  if (localPreview) return;
   try {
     if (!localStorage.getItem(KEY_INSTALLED)) {
       localStorage.setItem(KEY_INSTALLED, '1');

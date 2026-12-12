@@ -37,9 +37,11 @@ export const DEFAULT_PROFILE: PlayerProfile = {
   redeemedCodes: [],
   dailyGoal: 30,
   examTarget: '2027 国家公务员考试',
-  examDate: '2026-11-29',
+  examDate: '',
   soundEnabled: true,
   voiceEnabled: true,
+  largeText: false,
+  reducedMotion: false,
   lastCheckInDate: '',
   todayAnswered: 0,
   todayMaxCombo: 0,
@@ -79,6 +81,11 @@ export function normalizeProfile(parsed: Partial<PlayerProfile> | null | undefin
   return {
     ...DEFAULT_PROFILE,
     ...src,
+    largeText: src.largeText === true,
+    reducedMotion: src.reducedMotion === true,
+    ...(src.claimedQuestsDate !== getTodayKey() ? {
+      todayAnswered: 0, todayMerit: 0, todayMaxCombo: 0, todayExtracted: 0
+    } : {}),
     supplies: { ...DEFAULT_PROFILE.supplies, ...(src.supplies || {}) },
     bankStats: { ...(src.bankStats || {}) },
     wrongIds: Array.isArray(src.wrongIds) ? src.wrongIds : [],
@@ -86,7 +93,7 @@ export function normalizeProfile(parsed: Partial<PlayerProfile> | null | undefin
     unlockedOperators: Array.isArray(src.unlockedOperators) ? src.unlockedOperators : [...DEFAULT_PROFILE.unlockedOperators],
     stash: Array.isArray(src.stash) ? src.stash : [],
     redeemedCodes: Array.isArray(src.redeemedCodes) ? src.redeemedCodes : [],
-    claimedQuestIds: Array.isArray(src.claimedQuestIds) ? src.claimedQuestIds : [],
+    claimedQuestIds: src.claimedQuestsDate === getTodayKey() && Array.isArray(src.claimedQuestIds) ? src.claimedQuestIds : [],
     airdropKeys: typeof src.airdropKeys === 'number' && src.airdropKeys >= 0 ? Math.floor(src.airdropKeys) : 0,
     starVouchers: typeof src.starVouchers === 'number' && src.starVouchers >= 0 ? Math.floor(src.starVouchers) : 0,
     airdropPityCount:
@@ -126,11 +133,12 @@ export function loadProfile(): PlayerProfile {
   }
 }
 
-export function saveProfile(profile: PlayerProfile): void {
+export function saveProfile(profile: PlayerProfile): boolean {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(profile));
+    return true;
   } catch {
-    // Ignore storage quota errors
+    return false;
   }
 }
 

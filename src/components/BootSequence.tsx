@@ -6,7 +6,7 @@ interface Props {
 
 const BOOT_LOGS = [
   { at: 10, text: '[OK] NEURAL TACTICAL HUD INITIALIZED' },
-  { at: 35, text: '[OK] MOUNTING 1,830 REAL EXAM ARSENAL' },
+  { at: 35, text: '[OK] MOUNTING QUESTION BANKS' },
   { at: 65, text: '[OK] 6 SPECIAL OPERATORS ONLINE' },
   { at: 88, text: '[OK] EXTRACTION PROTOCOL ARMED // READY' }
 ];
@@ -16,13 +16,13 @@ export const BootSequence: React.FC<Props> = ({ onComplete }) => {
 
   useEffect(() => {
     const start = Date.now();
-    const duration = 2600;
+    const duration = 670;
     const timer = window.setInterval(() => {
       const pct = Math.min(100, Math.round(((Date.now() - start) / duration) * 100));
       setProgress(pct);
       if (pct >= 100) {
         window.clearInterval(timer);
-        window.setTimeout(onComplete, 320);
+        window.setTimeout(onComplete, 50);
       }
     }, 28);
     return () => window.clearInterval(timer);
@@ -55,7 +55,7 @@ export const BootSequence: React.FC<Props> = ({ onComplete }) => {
           全能星途径
         </div>
         <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, letterSpacing: 4, color: '#22ff66', marginTop: 6 }}>
-          OMNI STAR PATH // TACTICAL EXTRACTION V2.3
+          OMNI STAR PATH // TACTICAL EXTRACTION
         </div>
       </div>
 

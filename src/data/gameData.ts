@@ -8,14 +8,14 @@ export const OPERATORS: Operator[] = [
     role: '言语侦察兵',
     specialty: '逻辑填空',
     bankIds: ['logic_filling'],
-    quote: '语境不会撒谎，每一个空位都有唯一的战术坐标。',
+    quote: '别急着看选项，先找语境里给你的线索。',
     passiveTitle: '语感锁定',
     passiveDesc: '逻辑填空题答对时，额外获得 +20% 小星币加成。',
     skillTitle: '双项排除',
     skillDesc: '立即锁定并排除 2 个错误干扰选项。',
     skillType: 'eliminate2',
     unlockCost: 0,
-    image: './assets/operators/op-01-yanyu.jpg',
+    image: './assets/operators/op-01-liyou.webp',
     accent: '#22ff66'
   },
   {
@@ -191,15 +191,15 @@ export const LOOT_POOL: LootItem[] = [
   { id: 'l-r2', name: '类比关系解码盘', rarity: 'rare', value: 65, tag: '逻辑配件', desc: '快速拆解种属、对应与并列关系的战术盘。' },
   { id: 'l-r3', name: '法条速记便携本', rarity: 'rare', value: 72, tag: '法律档案', desc: '标注新修订条款的防水战术笔记。' },
   // Epic (紫)
-  { id: 'l-e1', name: '高频考点机密函', rarity: 'epic', value: 135, tag: '机密文件', desc: '封存着历年真题命题陷阱的紫色加密档案。', image: '/assets/loot/loot-purple-intel.png' },
+  { id: 'l-e1', name: '高频考点机密函', rarity: 'epic', value: 135, tag: '机密文件', desc: '封存着历年真题命题陷阱的紫色加密档案。' },
   { id: 'l-e2', name: '航天级速算芯片', rarity: 'epic', value: 160, tag: '电子核心', desc: '提升思维运转频率的战术协处理器。' },
   { id: 'l-e3', name: '文史常识全息卷', rarity: 'epic', value: 148, tag: '人文典藏', desc: '收录诸子百家与科技史脉络的全息胶片。' },
   // Gold (金)
-  { id: 'l-g1', name: '国考绝密黑匣子', rarity: 'gold', value: 320, tag: '金色重宝', desc: '抗压防水的黄金涂装硬盘，内含核心母题库。', image: '/assets/loot/loot-gold-disk.png' },
+  { id: 'l-g1', name: '国考绝密黑匣子', rarity: 'gold', value: 320, tag: '金色重宝', desc: '抗压防水的黄金涂装硬盘，内含核心母题库。' },
   { id: 'l-g2', name: '首席考官黄金怀表', rarity: 'gold', value: 380, tag: '金色藏品', desc: '精准把控行测每一秒节奏的传奇计时器。' },
   // Red (大红)
-  { id: 'l-x1', name: '上岸之星 · 非洲之心', rarity: 'red', value: 888, tag: '绝密大红', desc: '象征一次上岸的赤红晶体核心，所有考公特遣队员的终极梦想！', image: '/assets/loot/loot-red-star.png' },
-  { id: 'l-x2', name: '金榜题名 · 编制玉玺', rarity: 'red', value: 1088, tag: '绝密大红', desc: '仅在极高连击与绝密战区现身的传奇红物，价值连城。', image: '/assets/loot/loot-red-star.png' }
+  { id: 'l-x1', name: '上岸之星 · 非洲之心', rarity: 'red', value: 888, tag: '绝密大红', desc: '象征一次上岸的赤红晶体核心，所有考公特遣队员的终极梦想！' },
+  { id: 'l-x2', name: '金榜题名 · 编制玉玺', rarity: 'red', value: 1088, tag: '绝密大红', desc: '仅在极高连击与绝密战区现身的传奇红物，价值连城。' }
 ];
 
 export const SECRET_CODES: Record<string, { coins: number; label: string }> = {

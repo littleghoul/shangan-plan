@@ -1,4 +1,4 @@
-const CACHE_NAME = 'quanneng-starpath-v2.7.0';
+const CACHE_NAME = 'quanneng-starpath-v2.8.0';
 
 self.addEventListener('install', (event) => {
   self.skipWaiting();
@@ -8,7 +8,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith('quanneng-starpath-') && k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();

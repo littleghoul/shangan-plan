@@ -1,3 +1,4 @@
+import { createDeck, loadBanks, usableQuestion } from './utils/raidRules';
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight } from 'lucide-react';
 import { AnalyticsModal } from './components/AnalyticsModal';
@@ -31,11 +32,14 @@ import { addXpAndLevel, getTodayKey, loadProfile, saveProfile } from './utils/st
 import { checkForHotUpdate, registerServiceWorker } from './utils/updater';
 
 export function App() {
+  const [saveError, setSaveError] = useState(false);
   const [booted, setBooted] = useState(false);
   const [activeTab, setActiveTab] = useState<NavTab>('lobby');
   const [profile, setProfile] = useState<PlayerProfile>(() => loadProfile());
   const [banks, setBanks] = useState<BankManifestItem[]>([]);
   const [allQuestions, setAllQuestions] = useState<Question[]>([]);
+  const [bankError, setBankError] = useState('');
+  const [reload, setReload] = useState(0);
   const [loadingBanks, setLoadingBanks] = useState(true);
   const [showArchive, setShowArchive] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -77,7 +81,7 @@ export function App() {
       let el = target instanceof HTMLElement ? target : null;
       while (el) {
         if (
-          el.classList.contains('question-stem-box') ||
+          el.hasAttribute('data-scroll') || el.classList.contains('question-stem-box') ||
           el.classList.contains('vault-list') ||
           el.classList.contains('operator-details-body') ||
           el.classList.contains('operator-roster-list') ||
@@ -140,7 +144,10 @@ export function App() {
 
   // Persist profile & audio toggle
   useEffect(() => {
-    saveProfile(profile);
+    if (!saveProfile(profile)) setSaveError(true);
+    else setSaveError(false);
+    document.documentElement.classList.toggle('large-text', profile.largeText);
+    document.documentElement.classList.toggle('calm', profile.reducedMotion);
     sfx.enabled = profile.soundEnabled;
     sfx.voiceEnabled = profile.voiceEnabled;
     voice.enabled = profile.voiceEnabled;
@@ -149,35 +156,34 @@ export function App() {
     }
   }, [profile]);
 
-  // Load all 8 real question banks from /banks/index.json
   useEffect(() => {
-    let cancelled = false;
-    async function loadAll() {
+    const controller = new AbortController();
+    const { signal } = controller;
+    setLoadingBanks(true);
+    setBankError('');
+    loadBanks(signal).then(({banks, questions, failed}) => {
+      if (signal.aborted) return;
+      let custom: Question[] = [];
       try {
-        const res = await fetch('./banks/index.json');
-        const manifest: BankManifestItem[] = await res.json();
-        const loaded = await Promise.all(
-          manifest.map(async (b) => {
-            const url = b.file.startsWith('/') ? `.${b.file}` : b.file;
-            const r = await fetch(url);
-            const list: Question[] = await r.json();
-            return list;
-          })
-        );
-        if (!cancelled) {
-          setBanks(manifest);
-          setAllQuestions(loaded.flat());
-          setLoadingBanks(false);
-        }
-      } catch {
-        if (!cancelled) setLoadingBanks(false);
+        custom = JSON.parse(localStorage.getItem('shangan_custom_v1') || '[]')
+          .filter((q: Question) => usableQuestion(q) && q.bankId.startsWith('custom_'));
+      } catch { setBankError('本地自定义题库读取失败'); }
+      const grouped = new Map<string, BankManifestItem>();
+      for (const q of custom) {
+        const bank = grouped.get(q.bankId) || { id: q.bankId, name: q.bankName, shortName: q.bankName.slice(0,6), file: 'custom', operatorId: 'op-03', count: 0 };
+        bank.count++;
+        grouped.set(q.bankId, bank);
       }
-    }
-    loadAll();
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+      setBanks([...banks, ...grouped.values()]);
+      setAllQuestions([...questions, ...custom]);
+      if (failed.length) setBankError(failed.join('、') + ' 加载失败，其他题库可用');
+    }).catch(() => {
+      if (!signal.aborted) setBankError('题库加载失败，请检查网络');
+    }).finally(() => {
+      if (!signal.aborted) setLoadingBanks(false);
+    });
+    return () => controller.abort();
+  }, [reload]);
 
   const selectedOperator = useMemo(
     () => OPERATORS.find((o) => o.id === profile.selectedOperatorId) || OPERATORS[0],
@@ -195,21 +201,12 @@ export function App() {
   );
 
   const startRaid = (cfg: RaidConfig) => {
-    let pool: Question[] = [];
-    if (cfg.bankId === 'all') {
-      pool = [...allQuestions];
-    } else if (cfg.bankId === 'wrong') {
-      pool = allQuestions.filter((q) => profile.wrongIds.includes(q.id));
-    } else {
-      pool = allQuestions.filter((q) => q.bankId === cfg.bankId);
+    const pool = createDeck(allQuestions, cfg.bankId, profile);
+    if (!pool.length) {
+      window.alert('没有可用题目，请检查题库是否已加载或导入。');
+      return;
     }
-
-    if (pool.length === 0) return;
-    // Fisher-Yates shuffle
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j], pool[i]];
-    }
+    if (cfg.zone.entryFee > profile.hafuCoins) return;
 
     // Deduct entry fee & equipped supplies
     setProfile((prev) => {
@@ -228,14 +225,14 @@ export function App() {
     window.scrollTo({ top: 0, behavior: 'instant' });
   };
 
-  const handleQuickDeploy = (mode: 'patrol' | 'wrong') => {
+  const handleQuickDeploy = (mode: 'patrol' | 'wrong' | 'focus') => {
     if (mode === 'wrong' && profile.wrongIds.length === 0) {
       setActiveTab('deploy');
       return;
     }
     startRaid({
       zone: ZONE_MAPS[0],
-      bankId: mode === 'wrong' ? 'wrong' : 'all',
+      bankId: mode === 'patrol' ? 'all' : mode,
       equippedSupplies: []
     });
   };
@@ -263,7 +260,7 @@ export function App() {
       const { xp, level } = addXpAndLevel(prev, result.xpGained);
       const today = getTodayKey();
       const sameDay = prev.claimedQuestsDate === today;
-      const shouldGrantFirstRaidKey = !prev.firstRaidKeyGranted;
+      const shouldGrantFirstRaidKey = !prev.firstRaidKeyGranted && result.answeredRecords.length > 0;
 
       const next: PlayerProfile = {
         ...prev,
@@ -272,7 +269,7 @@ export function App() {
         firstRaidKeyGranted: prev.firstRaidKeyGranted || shouldGrantFirstRaidKey,
         xp,
         level,
-        todayMerit: prev.todayMerit + correctCount * 10 + (result.extracted ? 30 : 0),
+        todayMerit: (sameDay ? prev.todayMerit : 0) + correctCount * 10 + (result.extracted ? 30 : 0),
         todayAnswered: (sameDay ? prev.todayAnswered : 0) + result.answeredRecords.length,
         todayMaxCombo: Math.max(sameDay ? prev.todayMaxCombo : 0, result.maxCombo),
         todayExtracted: (sameDay ? prev.todayExtracted : 0) + (result.extracted ? 1 : 0),
@@ -286,10 +283,11 @@ export function App() {
         wrongIds: Array.from(wrongSet),
         stash: [...result.keptLoot, ...prev.stash]
       };
-      saveProfile(next);
       return next;
     });
+  };
 
+  const returnToLobby = () => {
     setActiveRaid(null);
     setActiveTab('lobby');
   };
@@ -328,7 +326,6 @@ export function App() {
       if (skinId) nextEquipped[operatorId] = skinId;
       else delete nextEquipped[operatorId];
       const next = { ...p, equippedSkins: nextEquipped };
-      saveProfile(next);
       return next;
     });
   };
@@ -336,7 +333,6 @@ export function App() {
   const handleEquipTitle = (titleId: string | null) => {
     setProfile((p) => {
       const next = { ...p, equippedTitleId: titleId };
-      saveProfile(next);
       return next;
     });
   };
@@ -344,7 +340,6 @@ export function App() {
   const handleEquipFrame = (frameId: string | null) => {
     setProfile((p) => {
       const next = { ...p, equippedFrameId: frameId };
-      saveProfile(next);
       return next;
     });
   };
@@ -352,7 +347,6 @@ export function App() {
   const handleSelectShowcase = (collectibleId: string | null) => {
     setProfile((p) => {
       const next = { ...p, showcasedCollectibleId: collectibleId };
-      saveProfile(next);
       return next;
     });
   };
@@ -369,6 +363,8 @@ export function App() {
   const handleImportCustomQuestions = (bankName: string, questions: Question[]) => {
     const first = questions[0];
     if (!first) return;
+    const custom = [...allQuestions.filter(q => q.bankId.startsWith('custom_')), ...questions];
+    localStorage.setItem('shangan_custom_v1', JSON.stringify(custom));
     setBanks((prev) => [
       ...prev,
       {
@@ -399,6 +395,8 @@ export function App() {
           favoriteIds={profile.favoriteIds}
           onToggleFavorite={handleToggleFavorite}
           onFinishRaid={handleFinishRaid}
+          onReturn={returnToLobby}
+          saveError={saveError}
         />
       </div>
     );
@@ -418,11 +416,15 @@ export function App() {
         hasUpdate={hasUpdate}
       />
 
-      <main className={`main-content${activeTab === 'operators' ? ' main-content-fit' : ''}`}>
-        {loadingBanks ? (
+      {saveError && <div className="bank-alert">存档空间不足或不可写，请到设置导出进度</div>}
+      {bankError && <div className="bank-alert" role="alert">{bankError}
+        <button className="icon-btn" onClick={() => setReload(v => v + 1)}>重试加载</button>
+      </div>}
+      <main className={`main-content${activeTab === 'lobby' ? ' base-screen' : ''}${activeTab === 'operators' ? ' main-content-fit' : ''}`}>
+        {loadingBanks || !allQuestions.length ? (
           <div className="tac-panel" style={{ textAlign: 'center', padding: 48 }}>
             <div style={{ fontFamily: 'var(--font-mono)', color: 'var(--green)' }}>
-              LOADING TACTICAL QUESTION BANKS...
+              {loadingBanks ? '正在载入行动题库…' : '等待重连'}
             </div>
           </div>
         ) : activeTab === 'lobby' ? (
@@ -433,7 +435,6 @@ export function App() {
             totalQuestions={allQuestions.length}
             onNavigate={setActiveTab}
             onQuickDeploy={handleQuickDeploy}
-            onOpenArchive={() => setShowArchive(true)}
             onDailyCheckIn={() =>
               setProfile((p) => {
                 const today = getTodayKey();
@@ -544,7 +545,7 @@ export function App() {
       </main>
 
       {/* Bottom Persistent Tactical Bar */}
-      <footer className="bottom-bar">
+      {activeTab !== 'lobby' && <footer className="bottom-bar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ width: 8, height: 8, borderRadius: '50%', background: 'var(--green)', boxShadow: '0 0 8px var(--green)' }} />
           <strong style={{ fontSize: 13 }}>{profile.callsign}</strong>
@@ -583,7 +584,7 @@ export function App() {
             进入战区 <ArrowRight size={14} />
           </button>
         </div>
-      </footer>
+      </footer>}
 
       {showArchive && (
         <ArchiveModal

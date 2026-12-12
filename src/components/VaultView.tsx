@@ -1,3 +1,4 @@
+import { usableQuestion } from '../utils/raidRules';
 import React, { useMemo, useState } from 'react';
 import { BookOpen, Search, Star, Upload } from 'lucide-react';
 import { BankManifestItem, PlayerProfile, Question } from '../types';
@@ -20,22 +21,33 @@ export const VaultView: React.FC<Props> = ({
 }) => {
   const [filterMode, setFilterMode] = useState<'all' | 'wrong' | 'fav'>('all');
   const [selectedBank, setSelectedBank] = useState<string>('all');
+  const [page, setPage] = useState(0);
+  const pageSize = 32;
   const [keyword, setKeyword] = useState('');
   const [openId, setOpenId] = useState<string | null>(null);
   const [importMsg, setImportMsg] = useState<string>('');
 
   const filtered = useMemo(() => {
     const kw = keyword.trim().toLowerCase();
+    const wrong = new Set(profile.wrongIds);
+    const favorites = new Set(profile.favoriteIds);
     return allQuestions
       .filter((q) => {
-        if (filterMode === 'wrong' && !profile.wrongIds.includes(q.id)) return false;
-        if (filterMode === 'fav' && !profile.favoriteIds.includes(q.id)) return false;
+        if (filterMode === 'wrong' && !wrong.has(q.id)) return false;
+        if (filterMode === 'fav' && !favorites.has(q.id)) return false;
         if (selectedBank !== 'all' && q.bankId !== selectedBank) return false;
         if (kw && !q.question.toLowerCase().includes(kw) && !q.explanation.toLowerCase().includes(kw)) return false;
         return true;
-      })
-      .slice(0, 80);
+      });
   }, [allQuestions, filterMode, selectedBank, keyword, profile.wrongIds, profile.favoriteIds]);
+
+  const pages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const currentPage = Math.min(page, pages - 1);
+  const go = (index: number) => {
+    setPage(index);
+    setOpenId(null);
+    document.querySelector('.vault-list')?.scrollTo(0, 0);
+  };
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -57,13 +69,14 @@ export const VaultView: React.FC<Props> = ({
           B: String(q.B || '').trim(),
           C: String(q.C || '').trim(),
           D: String(q.D || '').trim(),
-          answer: String(q.answer).trim().toUpperCase().slice(0, 1),
+          answer: String(q.answer).trim().toUpperCase(),
           explanation: String(q.explanation || '暂无解析').trim()
         }));
+      if (parsed.length !== raw.length || !parsed.every(usableQuestion)) throw Error('题干和选项不能为空，答案须对应一个有效选项 A–D');
       if (parsed.length === 0) throw new Error('未识别到有效题目字段（需要 question / A / B / answer）');
       onImportCustomQuestions(bankName, parsed);
       sfx.playExtract();
-      setImportMsg(`成功导入【${bankName}】共 ${parsed.length} 道新题目！`);
+      setImportMsg(`成功导入【${bankName}】共 ${parsed.length} 道新题目，已保存在本机。`);
     } catch (err) {
       sfx.playDenied();
       setImportMsg(`导入失败：${err instanceof Error ? err.message : '格式错误'}`);
@@ -106,7 +119,7 @@ export const VaultView: React.FC<Props> = ({
               style={{ border: '1px solid var(--border-subtle)', padding: '6px 12px' }}
               onClick={() => {
                 sfx.playClick();
-                setFilterMode(m);
+                go(0); setFilterMode(m);
               }}
             >
               {m === 'all' ? '全部题目' : m === 'wrong' ? `错题本 (${profile.wrongIds.length})` : `收藏 (${profile.favoriteIds.length})`}
@@ -116,7 +129,7 @@ export const VaultView: React.FC<Props> = ({
 
         <select
           value={selectedBank}
-          onChange={(e) => setSelectedBank(e.target.value)}
+          onChange={(e) => {go(0); setSelectedBank(e.target.value);}}
           style={{
             background: '#0a100e',
             border: '1px solid var(--border-subtle)',
@@ -125,7 +138,7 @@ export const VaultView: React.FC<Props> = ({
             fontSize: 13
           }}
         >
-          <option value="all">全部 8 大题库</option>
+          <option value="all">全部题库 ({banks.length})</option>
           {banks.map((b) => (
             <option key={b.id} value={b.id}>
               {b.name} ({b.count})
@@ -137,7 +150,7 @@ export const VaultView: React.FC<Props> = ({
           <Search size={14} style={{ position: 'absolute', left: 10, top: 10, color: '#586c63' }} />
           <input
             value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            onChange={(e) => {go(0); setKeyword(e.target.value);}}
             placeholder="搜索题干或解析关键词..."
             style={{
               width: '100%',
@@ -151,12 +164,18 @@ export const VaultView: React.FC<Props> = ({
         </div>
       </div>
 
+      <div className="vault-pages">
+        <span>共 {filtered.length} 题</span>
+        <button className="icon-btn" disabled={!currentPage} onClick={() => go(currentPage - 1)}>上一页</button>
+        {currentPage + 1} / {pages}
+        <button className="icon-btn" disabled={currentPage + 1 >= pages} onClick={() => go(currentPage + 1)}>下一页</button>
+      </div>
       {/* Question List */}
       <div className="vault-list" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {filtered.length === 0 ? (
           <div style={{ padding: 36, textAlign: 'center', color: 'var(--text-muted)' }}>没有匹配的题目记录。</div>
         ) : (
-          filtered.map((q) => {
+          filtered.slice(currentPage * pageSize, (currentPage + 1) * pageSize).map((q) => {
             const isOpen = openId === q.id;
             const isFav = profile.favoriteIds.includes(q.id);
             const isWrong = profile.wrongIds.includes(q.id);
@@ -204,7 +223,7 @@ export const VaultView: React.FC<Props> = ({
                 {isOpen && (
                   <div style={{ marginTop: 12, paddingTop: 12, borderTop: '1px solid rgba(255,255,255,0.08)', fontSize: 13 }}>
                     <div className="vault-options-grid">
-                      {(['A', 'B', 'C', 'D'] as const).map((k) => (
+                      {(['A', 'B', 'C', 'D'] as const).filter(k => q[k]).map((k) => (
                         <div
                           key={k}
                           style={{
@@ -232,11 +251,6 @@ export const VaultView: React.FC<Props> = ({
           })
         )}
       </div>
-      {filtered.length >= 80 && (
-        <div style={{ textAlign: 'center', fontSize: 12, color: 'var(--text-muted)', marginTop: 12 }}>
-          仅展示前 80 条匹配结果，请使用搜索框或题库筛选精确定位。
-        </div>
-      )}
     </div>
   );
 };

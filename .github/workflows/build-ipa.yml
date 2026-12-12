@@ -29,7 +29,7 @@ jobs:
 
       - name: Build unsigned iOS app (.app)
         run: |
-          APP_VERSION=$(node -p "require('./public/version.json').version || '2.6.4'")
+          APP_VERSION=$(node -p "require('./public/version.json').version")
           echo "APP_VERSION=$APP_VERSION" >> "$GITHUB_ENV"
           xcodebuild \
             -project ios/App/App.xcodeproj \
@@ -55,39 +55,33 @@ jobs:
             echo "Error: Built App.app not found at $APP_PATH"
             exit 1
           fi
-          rm -rf Payload quanneng-xingtu-ios-unsigned.ipa
+          rm -rf Payload quanneng-xingtu-v${{ env.APP_VERSION }}-unsigned.ipa
           mkdir -p Payload
           ditto "$APP_PATH" Payload/App.app
           lipo Payload/App.app/App -verify_arch arm64
           test -f Payload/App.app/public/index.html
           test "$(plutil -extract CFBundleShortVersionString raw Payload/App.app/Info.plist)" = "$APP_VERSION"
-          ditto -c -k --keepParent Payload quanneng-xingtu-ios-unsigned.ipa
-          unzip -tq quanneng-xingtu-ios-unsigned.ipa
-          ls -lh quanneng-xingtu-ios-unsigned.ipa
+          ditto -c -k --keepParent Payload quanneng-xingtu-v${{ env.APP_VERSION }}-unsigned.ipa
+          unzip -tq quanneng-xingtu-v${{ env.APP_VERSION }}-unsigned.ipa
+          ls -lh quanneng-xingtu-v${{ env.APP_VERSION }}-unsigned.ipa
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
           name: quanneng-xingtu-ipa
-          path: quanneng-xingtu-ios-unsigned.ipa
+          path: quanneng-xingtu-v${{ env.APP_VERSION }}-unsigned.ipa
           if-no-files-found: error
 
       - name: Publish IPA to GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v2.6-ipa
-          name: 全能星途径 iOS 在线热更新壳 IPA（未签名）
+          tag_name: v${{ env.APP_VERSION }}-ipa
+          target_commitish: ${{ github.sha }}
+          name: 全能星途径 v${{ env.APP_VERSION }} · iOS 未签名版
           body: |
-            《全能星途径》iOS **在线热更新壳 IPA（未签名版，当前版本 v${{ env.APP_VERSION }}）**：
-            - **在线热更新**：直连云端最新前端页面（GitHub Pages），后续版本更新无需重新打包安装
-            - **原生横屏全屏**：锁定横屏方向、自动隐藏状态栏与底部指示条、深色启动背景防白屏
-            - **系统要求**：iOS 16.0 及以上（arm64）
+            [在线试玩](https://littleghoul.github.io/shangan-plan/) · [游戏说明](https://github.com/littleghoul/shangan-plan/blob/${{ github.sha }}/PLAYBOOK.md)
 
-            ### 安装方式（需自签或侧载）
-            由于未内置 Apple 开发者企业签名证书，请使用以下任一方式安装到 iPhone / iPad：
-            1. **Sideloadly / AltStore / SideStore / 爱思助手**（使用个人免费 Apple ID 自签安装，每 7 天续签）
-            2. **TrollStore（巨魔商店）**（支持的 iOS 版本可直接永久安装）
-            3. **自有 Apple Developer 证书重签**后通过 Xcode / `ios-deploy` / TestFlight 安装
-          files: quanneng-xingtu-ios-unsigned.ipa
+            本包适用于 iOS 16.0 及以上的 arm64 设备，在线加载游戏。IPA 未签名，需要签名后安装。
+          files: quanneng-xingtu-v${{ env.APP_VERSION }}-unsigned.ipa
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

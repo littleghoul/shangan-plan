@@ -29,6 +29,12 @@ export const SettingsModal: React.FC<Props> = ({
   const [examDate, setExamDate] = useState(profile.examDate);
   const [dailyGoal, setDailyGoal] = useState(profile.dailyGoal);
   const [voiceEnabled, setVoiceEnabled] = useState(profile.voiceEnabled);
+  const [largeText, setLargeText] = useState(profile.largeText);
+  const [reducedMotion, setReducedMotion] = useState(profile.reducedMotion);
+  React.useEffect(() => () => {
+    voice.enabled = profile.voiceEnabled;
+    if (!voice.enabled) voice.stop();
+  }, [profile.voiceEnabled]);
   const [msg, setMsg] = useState('');
 
   const handleSave = () => {
@@ -39,7 +45,7 @@ export const SettingsModal: React.FC<Props> = ({
       examTarget: examTarget.trim() || '2027 国家公务员考试',
       examDate,
       dailyGoal: Math.max(5, Math.min(200, Number(dailyGoal) || 30)),
-      voiceEnabled
+      largeText, reducedMotion, voiceEnabled
     });
     setMsg('装备与备考配置已保存！');
   };
@@ -62,7 +68,15 @@ export const SettingsModal: React.FC<Props> = ({
     try {
       const parsed = JSON.parse(await file.text());
       if (typeof parsed.hafuCoins !== 'number') throw new Error('无效的存档文件');
-      onUpdateProfile(normalizeProfile(parsed));
+      const restored = normalizeProfile(parsed);
+      onUpdateProfile(restored);
+      setCallsign(restored.callsign);
+      setExamTarget(restored.examTarget);
+      setExamDate(restored.examDate);
+      setDailyGoal(restored.dailyGoal);
+      setVoiceEnabled(restored.voiceEnabled);
+      setLargeText(restored.largeText);
+      setReducedMotion(restored.reducedMotion);
       sfx.playExtract();
       setMsg('存档恢复成功！');
     } catch {
@@ -218,6 +232,10 @@ export const SettingsModal: React.FC<Props> = ({
             </div>
           </div>
 
+          <div className="view-settings">
+            <label><input type="checkbox" checked={largeText} onChange={e => setLargeText(e.target.checked)} /> 大字题干与选项</label>
+            <label><input type="checkbox" checked={reducedMotion} onChange={e => setReducedMotion(e.target.checked)} /> 减少动效与震动</label>
+          </div>
           <button className="btn-primary" onClick={handleSave} style={{ marginTop: 4 }}>
             <Save size={15} /> 保存配置
           </button>

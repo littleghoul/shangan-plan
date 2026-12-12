@@ -29,9 +29,9 @@ export const HQ_VOICE_FILES: Record<HqVoiceCue, string> = {
 
 export const SKIN_VOICE_OVERRIDES: Record<string, Partial<Record<OperatorVoiceCue, string>>> = {
   skin_yanyu_nightflight: {
-    select: './assets/voice/skin_yanyu_nightflight/select.mp3',
-    skill: './assets/voice/skin_yanyu_nightflight/skill.mp3',
-    extract_ok: './assets/voice/skin_yanyu_nightflight/extract_ok.mp3'
+    select: './assets/voice/liyou/nightflight/select.mp3',
+    skill: './assets/voice/liyou/nightflight/skill.mp3',
+    extract_ok: './assets/voice/liyou/nightflight/extract_ok.mp3'
   }
 };
 
@@ -40,13 +40,14 @@ export function resolveOperatorVoiceUrl(
   cue: OperatorVoiceCue,
   equippedSkinId?: string | null
 ): string | null {
-  if (equippedSkinId) {
+  if (operatorId === 'op-01' && equippedSkinId) {
     const skinOverride = SKIN_VOICE_OVERRIDES[equippedSkinId]?.[cue];
     if (skinOverride) return skinOverride;
   }
   if (cue === 'extract_ok') {
     return null; // Default extraction uses HQ voice unless skin has a dedicated line
   }
+  if (operatorId === 'op-01') return `./assets/voice/liyou/${cue}.mp3`;
   return `./assets/voice/${operatorId}/${cue}.mp3`;
 }
 

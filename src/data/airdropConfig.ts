@@ -46,7 +46,7 @@ export const AIRDROP_ASSETS = {
   key: './assets/nightflight/key.webp',
   voucher: './assets/nightflight/voucher.webp',
   chip: './assets/nightflight/chip.webp',
-  yanyuSkin: './assets/nightflight/yanyu.webp',
+  yanyuSkin: './assets/nightflight/liyou.webp',
   pen: './assets/nightflight/pen.webp',
   recorder: './assets/nightflight/recorder.webp',
   frame: './assets/nightflight/frame.webp',

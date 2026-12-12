@@ -129,7 +129,7 @@ export const OperatorsView: React.FC<Props> = ({
             <div className="operator-title-row">
               <h2 className="operator-name">{op.name}</h2>
               <span className="operator-role-tag" style={{ color: op.accent, borderColor: `${op.accent}55` }}>
-                {op.code} // {op.role}
+                {op.code} // {op.role}{op.id === 'op-01' ? ' · 李由老师配音' : ''}
               </span>
               <span
                 style={{

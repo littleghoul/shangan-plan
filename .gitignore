@@ -6,3 +6,5 @@ dist/
 *.mp4
 promo_build/
 promo_build_v2/
+.tmp-test-out/
+standalone.html

@@ -132,6 +132,8 @@ export interface PlayerProfile {
   examDate: string;
   soundEnabled: boolean;
   voiceEnabled: boolean;
+  largeText: boolean;
+  reducedMotion: boolean;
   lastCheckInDate: string;
   todayAnswered: number;
   todayMaxCombo: number;

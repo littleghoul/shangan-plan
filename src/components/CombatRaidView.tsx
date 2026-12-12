@@ -1,4 +1,5 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { type AnswerRecord, waveInfo, raidRewards } from '../utils/raidRules';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   ArrowRight,
@@ -31,7 +32,7 @@ export interface RaidResult {
   bonusCoins: number;
   xpGained: number;
   maxCombo: number;
-  answeredRecords: { questionId: string; bankId: string; correct: boolean }[];
+  answeredRecords: AnswerRecord[];
 }
 
 interface Props {
@@ -47,6 +48,8 @@ interface Props {
   favoriteIds: string[];
   onToggleFavorite: (id: string) => void;
   onFinishRaid: (result: RaidResult) => void;
+  onReturn: () => void;
+  saveError: boolean;
 }
 
 export const CombatRaidView: React.FC<Props> = ({
@@ -61,8 +64,12 @@ export const CombatRaidView: React.FC<Props> = ({
   equippedSupplies,
   favoriteIds,
   onToggleFavorite,
-  onFinishRaid
+  onFinishRaid,
+  onReturn,
+  saveError
 }) => {
+  const firstRaid = useRef(willGrantFirstRaidKey).current;
+  const settled = useRef(false);
   const starBonuses = useMemo(() => getOperatorStarBonuses(operator.id, operatorStar), [operator.id, operatorStar]);
   const skillChargeNeed = starBonuses.skillChargeNeed;
   const maxArmor = zone.baseArmor + (equippedSupplies.includes('plate') ? 1 : 0);
@@ -87,7 +94,7 @@ export const CombatRaidView: React.FC<Props> = ({
 
   const [backpack, setBackpack] = useState<LootItem[]>([]);
   const [safeBox, setSafeBox] = useState<LootItem[]>([]);
-  const [records, setRecords] = useState<{ questionId: string; bankId: string; correct: boolean }[]>([]);
+  const [records, setRecords] = useState<AnswerRecord[]>([]);
   const [bonusCoins, setBonusCoins] = useState(0);
 
   const [phase, setPhase] = useState<'fighting' | 'extractChoice' | 'summary'>('fighting');
@@ -95,8 +102,28 @@ export const CombatRaidView: React.FC<Props> = ({
   const [showAnalysisModal, setShowAnalysisModal] = useState(false);
   const [showBagModal, setShowBagModal] = useState(false);
 
-  const currentQ = questions[qIndex % questions.length];
-  const isBossQuestion = (qIndex + 1) % zone.waveSize === 0;
+  const currentQ = questions[qIndex];
+  const [paused, setPaused] = useState(false);
+  const locked = useRef(-1);
+  const info = waveInfo(qIndex, questions.length, zone.waveSize);
+  const blocked = phase !== 'fighting' || paused || showAnalysisModal || showBagModal;
+  const correctCount = records.filter(r => r.correct).length;
+  const mistakes = records.filter(r => !r.correct);
+  const rewards = raidRewards(correctCount, finalOutcome === 'extracted', bonusCoins,
+    operator.id === 'op-06' ? starBonuses.anlanExtractCoins ?? 80 : 0,
+    operator.id === 'op-06' ? starBonuses.anlanExtractXp ?? 20 : 0);
+  useEffect(() => {
+    const hide = () => { if (document.hidden && phase === 'fighting' && !showBagModal && !showAnalysisModal) setPaused(true); };
+    document.addEventListener('visibilitychange', hide);
+    return () => document.removeEventListener('visibilitychange', hide);
+  }, [phase, showBagModal, showAnalysisModal]);
+  useEffect(() => {
+    const body = document.querySelector('.combat-body');
+    if (body) body.scrollTop = 0;
+    const stem = document.querySelector('.question-stem-box');
+    if (stem) stem.scrollTop = 0;
+  }, [qIndex]);
+  const isBossQuestion = info.boss;
   const isOverdrive = combo >= 3;
   const isAnswered = selectedOpt !== null;
   const isCorrect = isAnswered && selectedOpt === currentQ.answer;
@@ -121,12 +148,13 @@ export const CombatRaidView: React.FC<Props> = ({
 
   const handleTimeoutOrAnswer = useCallback(
     (choice: string) => {
-      if (selectedOpt !== null || phase !== 'fighting') return;
+      if (selectedOpt !== null || phase !== 'fighting' || locked.current === qIndex) return;
+      locked.current = qIndex;
       setSelectedOpt(choice);
 
       const hit = choice === currentQ.answer;
       trackQuestionAnswered();
-      setRecords((prev) => [...prev, { questionId: currentQ.id, bankId: currentQ.bankId, correct: hit }]);
+      setRecords((prev) => [...prev, { questionId: currentQ.id, bankId: currentQ.bankId, correct: hit, choice }]);
 
       if (hit) {
         sfx.playHit();
@@ -141,7 +169,7 @@ export const CombatRaidView: React.FC<Props> = ({
         const yanyuMult = starBonuses.yanyuCoinBonusMult ?? 1.2;
         const coinBonus =
           operator.id === 'op-01' && currentQ.bankId === 'logic_filling'
-            ? Math.round(18 * zone.rewardMultiplier * yanyuMult)
+            ? Math.round(15 * zone.rewardMultiplier * yanyuMult)
             : Math.round(15 * zone.rewardMultiplier);
         const overdriveMult = nextCombo >= 3 ? 1.5 : 1;
         const doubleLootCoinBonus =
@@ -184,72 +212,52 @@ export const CombatRaidView: React.FC<Props> = ({
         }
 
         // Auto-place into SafeBox if there's an empty slot, else Backpack
-        setSafeBox((prevSafe) => {
-          const nextSafe = [...prevSafe];
-          const toBackpack: LootItem[] = [];
-          for (const d of drops) {
-            if (nextSafe.length < safeSlots) {
-              nextSafe.push(d);
-            } else {
-              toBackpack.push(d);
-            }
-          }
-          if (toBackpack.length > 0) {
-            setBackpack((prevBp) => [...toBackpack, ...prevBp]);
-          }
-          return nextSafe;
-        });
+        const free = Math.max(0, safeSlots - safeBox.length);
+        setSafeBox(prev => [...prev, ...drops.slice(0, free)]);
+        if (drops.length > free) setBackpack(prev => [...drops.slice(free), ...prev]);
       } else {
         sfx.playMiss();
-        const roast = MISS_ROASTS[Math.floor(Math.random() * MISS_ROASTS.length)];
+        const roast = choice === 'TIMEOUT' ? '先看问题，再带着关键词回到材料。'
+          : currentQ.bankId === 'logic_filling' ? '把正确选项代回原文，再读一遍转折前后。'
+          : currentQ.bankId === 'analogy_reasoning' ? '用一句话连接题干词语，再对照选项的顺序。'
+          : MISS_ROASTS[Math.floor(Math.random() * MISS_ROASTS.length)];
         setRoastLine(roast);
         setCombo(0);
         setRecentLoot([]);
         setShake(true);
         window.setTimeout(() => setShake(false), 400);
 
-        setArmor((a) => {
-          const nextArmor = a - 1;
-          if (nextArmor <= 0) {
-            voice.playHq('mia', { priority: 'critical' });
-            window.setTimeout(() => {
-              setFinalOutcome('mia');
-              setPhase('summary');
-            }, 900);
-          } else if (nextArmor === 1) {
-            voice.playHq('low_armor', { priority: 'high' });
-          } else {
-            voice.playOperator(operator.id, 'miss', equippedSkinId, {
-              priority: 'normal',
-              cooldownKey: 'combat_miss',
-              cooldownMs: 12000
-            });
-          }
-          return nextArmor;
-        });
+        setDoubleLootActive(false);
+        const nextArmor = armor - 1;
+        setArmor(nextArmor);
+        if (nextArmor <= 0) {
+          voice.playHq('mia', { priority: 'critical' });
+          setFinalOutcome('mia');
+          setPhase('summary');
+        } else if (nextArmor === 1) {
+          voice.playHq('low_armor', { priority: 'high' });
+        } else {
+          voice.playOperator(operator.id, 'miss', equippedSkinId, {
+            priority: 'normal', cooldownKey: 'combat_miss', cooldownMs: 12000
+          });
+        }
       }
     },
-    [selectedOpt, phase, currentQ, combo, operator.id, equippedSkinId, zone, wave, doubleLootActive, safeSlots, skillChargeNeed, starBonuses]
+    [qIndex, selectedOpt, phase, currentQ, combo, operator.id, equippedSkinId, zone, wave, doubleLootActive,
+     safeSlots, safeBox.length, skillChargeNeed, starBonuses, armor, isBossQuestion]
   );
 
-  // Countdown timer
   useEffect(() => {
-    if (phase !== 'fighting' || isAnswered) return;
-    const t = window.setInterval(() => {
-      if (frozenSec > 0) {
-        setFrozenSec((s) => Math.max(0, s - 1));
-        return;
-      }
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          handleTimeoutOrAnswer('TIMEOUT');
-          return 0;
-        }
-        return prev - 1;
-      });
+    if (phase !== 'fighting' || isAnswered || paused || showBagModal) return;
+    const t = window.setTimeout(() => {
+      if (frozenSec > 0) setFrozenSec(frozenSec - 1);
+      else if (timeLeft <= 1) {
+        setTimeLeft(0);
+        handleTimeoutOrAnswer('TIMEOUT');
+      } else setTimeLeft(timeLeft - 1);
     }, 1000);
-    return () => window.clearInterval(t);
-  }, [phase, isAnswered, frozenSec, handleTimeoutOrAnswer]);
+    return () => window.clearTimeout(t);
+  }, [qIndex, phase, isAnswered, paused, showBagModal, timeLeft, frozenSec, handleTimeoutOrAnswer]);
 
   const handleActivateSkill = useCallback(() => {
     if (skillCharge < skillChargeNeed || isAnswered || phase !== 'fighting') return;
@@ -282,6 +290,10 @@ export const CombatRaidView: React.FC<Props> = ({
       }
     } else if (operator.skillType === 'skipSafe') {
       setBonusCoins((b) => b + (starBonuses.kexingSkipCoins ?? 12));
+      if (info.checkpoint) {
+        setPhase('extractChoice');
+        return;
+      }
       setQIndex((i) => i + 1);
       setTimeLeft(zone.timePerQuestion + (starBonuses.kexingNextExtraSec ?? 0));
       setEliminatedOpts([]);
@@ -292,13 +304,13 @@ export const CombatRaidView: React.FC<Props> = ({
     } else if (operator.skillType === 'doubleLoot') {
       setDoubleLootActive(true);
     }
-  }, [skillCharge, skillChargeNeed, isAnswered, phase, operator.id, operator.skillType, equippedSkinId, currentQ, eliminatedOpts, zone.timePerQuestion, maxArmor, starBonuses]);
+  }, [info.checkpoint, skillCharge, skillChargeNeed, isAnswered, phase, operator.id, operator.skillType, equippedSkinId, currentQ, eliminatedOpts, zone.timePerQuestion, maxArmor, starBonuses]);
 
   const handleNextQuestion = useCallback(() => {
     if (!isAnswered || armor <= 0) return;
     sfx.playClick();
 
-    const completedInWave = (qIndex + 1) % zone.waveSize === 0;
+    const completedInWave = info.checkpoint;
     if (completedInWave) {
       sfx.playExtract();
       voice.playHq('extract_ready', { priority: 'high' });
@@ -314,24 +326,32 @@ export const CombatRaidView: React.FC<Props> = ({
     setShowAnalysisModal(false);
     setFrozenSec(0);
     setTimeLeft(zone.timePerQuestion);
-  }, [isAnswered, armor, qIndex, zone.waveSize, zone.timePerQuestion]);
+  }, [info.checkpoint, isAnswered, armor, qIndex, zone.waveSize, zone.timePerQuestion]);
 
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (phase !== 'fighting') return;
+      if (phase !== 'fighting' || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape') {
+        if (showAnalysisModal) setShowAnalysisModal(false);
+        else if (showBagModal) setShowBagModal(false);
+        else setPaused(v => !v);
+        return;
+      }
+      if (paused || showAnalysisModal || showBagModal || (e.key === 'Enter' && e.target instanceof HTMLButtonElement && !e.target.disabled)) return;
       const k = e.key.toUpperCase();
-      if (!isAnswered && ['A', 'B', 'C', 'D'].includes(k) && !eliminatedOpts.includes(k)) {
+      if (!isAnswered && ['A', 'B', 'C', 'D'].includes(k) && !eliminatedOpts.includes(k) && currentQ[k as 'A'|'B'|'C'|'D']) {
         handleTimeoutOrAnswer(k);
       } else if (!isAnswered && k === 'Q') {
         handleActivateSkill();
       } else if (isAnswered && e.key === 'Enter') {
+        e.preventDefault();
         handleNextQuestion();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [phase, isAnswered, eliminatedOpts, handleTimeoutOrAnswer, handleActivateSkill, handleNextQuestion]);
+  }, [paused, showAnalysisModal, showBagModal, currentQ, phase, isAnswered, eliminatedOpts, handleTimeoutOrAnswer, handleActivateSkill, handleNextQuestion]);
 
   const moveToSafeBox = (item: LootItem) => {
     sfx.playClick();
@@ -378,21 +398,20 @@ export const CombatRaidView: React.FC<Props> = ({
     setPhase('fighting');
   };
 
-  const finalizeAndExit = () => {
+  // Settle once on reaching the debrief, even when the player reloads before leaving it.
+  useEffect(() => {
+    if (phase !== 'summary' || !finalOutcome || settled.current) return;
+    settled.current = true;
     const extracted = finalOutcome === 'extracted';
-    const extraOpBonus = extracted && operator.id === 'op-06' ? (starBonuses.anlanExtractCoins ?? 80) : 0;
-    const extraOpXp = extracted && operator.id === 'op-06' ? (starBonuses.anlanExtractXp ?? 20) : 0;
-    const correctCount = records.filter((r) => r.correct).length;
     onFinishRaid({
       extracted,
       keptLoot: extracted ? [...safeBox, ...backpack] : [...safeBox],
       lostLoot: extracted ? [] : [...backpack],
-      bonusCoins: bonusCoins + extraOpBonus,
-      xpGained: correctCount * 12 + (extracted ? 25 : 8) + extraOpXp,
+      ...rewards,
       maxCombo,
       answeredRecords: records
     });
-  };
+  }, [phase, finalOutcome, onFinishRaid, safeBox, backpack, rewards, maxCombo, records]);
 
   return (
     <div className={`combat-shell ${shake ? 'hit-shake' : ''}`}>
@@ -406,7 +425,7 @@ export const CombatRaidView: React.FC<Props> = ({
       />
 
       {/* Top Combat HUD */}
-      <header className="combat-hud-top">
+      <header className="combat-hud-top" inert={blocked}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <span
             style={{
@@ -422,7 +441,7 @@ export const CombatRaidView: React.FC<Props> = ({
             {zone.name} · WAVE {wave}
           </span>
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 14, fontWeight: 800 }}>
-            接敌 {String((qIndex % zone.waveSize) + 1).padStart(2, '0')} / {String(zone.waveSize).padStart(2, '0')}
+            接敌 {String(info.position).padStart(2, '0')} / {String(info.size).padStart(2, '0')}
           </span>
           <span style={{ fontSize: 12, color: 'var(--text-dim)' }}>[{currentQ.bankName}]</span>
         </div>
@@ -444,27 +463,16 @@ export const CombatRaidView: React.FC<Props> = ({
             {isOverdrive ? `火力全开 ×${combo}` : `连击 ×${combo}`}
           </div>
 
-          <div className="stat-pill gold">
-            <Package size={14} />
-            本局物资 {totalBagValue} 币
-          </div>
-
-          <button
-            className="btn-danger"
-            style={{ padding: '6px 12px', fontSize: 12 }}
-            onClick={() => {
-              sfx.playDenied();
-              setFinalOutcome('mia');
-              setPhase('summary');
-            }}
-          >
-            <LogOut size={13} /> 弃包强撤
+          <button className="stat-pill gold field-bag" onClick={() => setShowBagModal(true)}>
+            <Package size={14} /> 背包 {totalBagValue} 币
           </button>
+
+          <button className="btn-secondary" style={{padding:'6px 10px'}} onClick={() => setPaused(true)}>暂停</button>
         </div>
       </header>
 
       {/* Main Combat Body */}
-      <div className="combat-body">
+      <div className="combat-body" inert={blocked}>
         {/* Left Operator + Armor + Skill + SafeBox/Backpack */}
         <aside style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div className="tac-panel" style={{ padding: 12 }}>
@@ -630,7 +638,7 @@ export const CombatRaidView: React.FC<Props> = ({
               </button>
             </div>
 
-            <div className="question-stem-box">
+            <div className="question-stem-box" key={currentQ.id}>
               {currentQ.question}
             </div>
 
@@ -680,7 +688,7 @@ export const CombatRaidView: React.FC<Props> = ({
           {/* Post-Answer Compact Single-Screen Feedback + Analysis Modal Trigger */}
           {isAnswered && (
             <div
-              className="loot-pop"
+              className="loot-pop answer-strip" role="status"
               style={{
                 padding: '10px 12px',
                 background: isCorrect ? 'rgba(34,255,102,0.08)' : 'rgba(255,59,78,0.1)',
@@ -742,7 +750,7 @@ export const CombatRaidView: React.FC<Props> = ({
 
                   {armor > 0 && (
                     <button className="btn-primary" style={{ padding: '6px 12px', fontSize: 12 }} onClick={handleNextQuestion}>
-                      {(qIndex + 1) % zone.waveSize === 0 ? '前往撤离点' : '继续接敌'}
+                      {info.checkpoint ? '前往撤离点' : '继续接敌'}
                       <ArrowRight size={14} />
                     </button>
                   )}
@@ -753,6 +761,17 @@ export const CombatRaidView: React.FC<Props> = ({
         </main>
       </div>
 
+      {paused && phase === 'fighting' && (
+        <div className="modal-backdrop">
+          <div className="modal-card field-pause" role="dialog" aria-label="暂停行动">
+            <h2>行动暂停</h2>
+            <p>倒计时已停止。弃包将失去背包物资，安全箱内的物品会保留。</p>
+            <p>A–D 选择答案　 Q 技能　 Enter 下一题　 Esc 暂停</p>
+            <button className="btn-danger" onClick={() => { setPaused(false); setFinalOutcome('mia'); setPhase('summary'); }}><LogOut size={14}/> 确认弃包</button>
+            <button className="btn-primary" onClick={() => setPaused(false)}>继续行动</button>
+          </div>
+        </div>
+      )}
       {/* Secondary Modal: Full Tactical Analysis */}
       {showAnalysisModal && (
         <div className="modal-backdrop" onClick={() => setShowAnalysisModal(false)}>
@@ -765,7 +784,7 @@ export const CombatRaidView: React.FC<Props> = ({
                 <X size={16} />
               </button>
             </div>
-            <div style={{ fontSize: 13, color: '#d7ece0', lineHeight: 1.75, whiteSpace: 'pre-line', maxHeight: '55vh', overflowY: 'auto' }}>
+            <div data-scroll style={{ fontSize: 13, color: '#d7ece0', lineHeight: 1.75, whiteSpace: 'pre-line', maxHeight: '55vh', overflowY: 'auto' }}>
               {currentQ.explanation}
             </div>
           </div>
@@ -803,7 +822,7 @@ export const CombatRaidView: React.FC<Props> = ({
             </div>
 
             <div style={{ fontSize: 11, color: 'var(--text-dim)', marginBottom: 6 }}>战术背包（点击任意物品一键移入/置换进安全箱）：</div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 160, overflowY: 'auto' }}>
+            <div data-scroll style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 160, overflowY: 'auto' }}>
               {backpack.length === 0 ? (
                 <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>背包暂无物资</div>
               ) : (
@@ -849,13 +868,23 @@ export const CombatRaidView: React.FC<Props> = ({
               <strong style={{ color: 'var(--amber)' }}>{totalBagValue} 小星币</strong>），剩余护甲{' '}
               <strong style={{ color: 'var(--green)' }}>{armor} 格</strong>。
             </p>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12, marginTop: 20 }}>
-              <button className="btn-primary pulse-green" onClick={confirmExtraction}>
-                呼叫撤离 · 安全带出全部
+            {!info.last && <div className="risk-line">
+              <span>安全箱保底 <b>{safeBox.reduce((sum, i) => sum + i.value, 0)}</b> 币</span>
+              <span>失败损失 <b>{backpack.reduce((sum, i) => sum + i.value, 0)}</b> 币</span>
+              <button className="icon-btn" onClick={() => {
+                const sorted = [...safeBox, ...backpack].sort((a,b) => b.value - a.value);
+                setSafeBox(sorted.slice(0, safeSlots));
+                setBackpack(sorted.slice(safeSlots));
+                sfx.playClick();
+              }} disabled={!backpack.length || Math.max(...backpack.map(i => i.value)) <= Math.min(...safeBox.map(i => i.value))}>
+                优先保护高价物资
               </button>
-              <button className="btn-secondary" onClick={pushDeeper}>
-                深入 WAVE {wave + 1}（高爆大红）
-              </button>
+            </div>}
+            <p className="risk-tip">{info.last ? '本组题目已全部完成，可以撤离。' :
+              '下一波还有 ' + Math.min(zone.waveSize, questions.length - qIndex - 1) + ' 题，金色与红色物资掉落机会提升。'}</p>
+            <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+              <button className="btn-primary" style={{flex:1}} onClick={confirmExtraction}>呼叫撤离 · 带出全部</button>
+              {!info.last && <button className="btn-secondary" onClick={pushDeeper}>深入第 {wave + 1} 波 →</button>}
             </div>
           </div>
         </div>
@@ -879,7 +908,7 @@ export const CombatRaidView: React.FC<Props> = ({
               {finalOutcome === 'extracted' ? 'MISSION ACCOMPLISHED // 撤离成功' : 'MISSING IN ACTION // 行动失败'}
             </div>
             <h2 style={{ fontSize: 28, fontWeight: 900, marginTop: 6 }}>
-              {finalOutcome === 'extracted' ? '满载上岸！' : '护甲击穿 · 仅保住安全箱'}
+              {finalOutcome === 'extracted' ? '满载上岸！' : armor <= 0 ? '护甲击穿 · 仅保住安全箱' : '行动中止 · 已弃包'}
             </h2>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginTop: 16 }}>
@@ -898,7 +927,7 @@ export const CombatRaidView: React.FC<Props> = ({
               <div style={{ padding: 10, background: 'rgba(255,255,255,0.03)' }}>
                 <div style={{ fontSize: 11, color: 'var(--text-dim)' }}>击杀赏金</div>
                 <div style={{ fontFamily: 'var(--font-mono)', fontSize: 18, fontWeight: 800, color: 'var(--amber)' }}>
-                  +{bonusCoins} 币
+                  +{rewards.bonusCoins} 币
                 </div>
               </div>
             </div>
@@ -909,7 +938,21 @@ export const CombatRaidView: React.FC<Props> = ({
               </div>
             )}
 
-            {willGrantFirstRaidKey && (
+            <div className="debrief">
+              <strong>战后复盘　{records.length ? Math.round(correctCount / records.length * 100) + '% 命中' : '未作答'}　·　+{rewards.xpGained} XP</strong>
+              {mistakes.length > 0 && <p>展开回看错题，回到基地后可重新挑战。</p>}
+              {mistakes.map(r => {
+                const q = questions.find(item => item.id === r.questionId)!;
+                return <details key={q.id}>
+                  <summary>{q.bankName}　{r.choice === 'TIMEOUT' ? '超时' : '选了 '+r.choice}　→　正确 {q.answer}</summary>
+                  <p>{q.question}</p>
+                  {(['A','B','C','D'] as const).filter(k => k === q.answer || k === r.choice).map(k =>
+                    <p key={k} style={{color:k === q.answer ? 'var(--green)' : '#ffa497'}}>{k}　{q[k]}</p>)}
+                  <p>{q.explanation}</p>
+                </details>;
+              })}
+            </div>
+            {firstRaid && records.length > 0 && (
               <div
                 style={{
                   marginTop: 12,
@@ -925,8 +968,9 @@ export const CombatRaidView: React.FC<Props> = ({
               </div>
             )}
 
-            <button className="btn-primary" style={{ width: '100%', marginTop: 16 }} onClick={finalizeAndExit}>
-              返回行动基地 · 结算战果
+            {saveError && <p className="bank-alert" role="alert">本机保存失败，请返回基地并在设置中导出存档。</p>}
+            <button className="btn-primary" style={{ width: '100%', marginTop: 16 }} onClick={onReturn}>
+              返回行动基地
             </button>
           </div>
         </div>

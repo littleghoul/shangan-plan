@@ -1,4 +1,5 @@
 import React from 'react';
+import { CURRENT_APP_VERSION } from '../utils/updater';
 import { Crosshair, Database, KeyRound, Package, Settings, Shield, Users, Volume2, VolumeX } from 'lucide-react';
 import { NavTab, PlayerProfile } from '../types';
 import { sfx } from '../utils/sound';
@@ -18,7 +19,7 @@ const TABS: { id: NavTab; label: string; icon: React.ReactNode }[] = [
   { id: 'deploy', label: '出击配装', icon: <Crosshair size={15} /> },
   { id: 'operators', label: '特战干员', icon: <Users size={15} /> },
   { id: 'stash', label: '战利品仓', icon: <Package size={15} /> },
-  { id: 'vault', label: '题库仓库', icon: <Database size={15} /> }
+  { id: 'vault', label: '题库复习', icon: <Database size={15} /> }
 ];
 
 export const TopNav: React.FC<Props> = ({
@@ -35,7 +36,7 @@ export const TopNav: React.FC<Props> = ({
       <div className="brand">
         <div className="brand-tri" />
         <div>
-          <div className="brand-sub">OMNI STAR PATH // V2.6</div>
+          <div className="brand-sub">全能星途径　/　v{CURRENT_APP_VERSION}</div>
         </div>
       </div>
 
