@@ -4,6 +4,7 @@ import { PlayerProfile } from '../types';
 import { DEFAULT_PROFILE, normalizeProfile } from '../utils/storage';
 import { sfx } from '../utils/sound';
 import { voice } from '../utils/voice';
+import { CURRENT_APP_VERSION } from '../utils/updater';
 
 interface Props {
   profile: PlayerProfile;
@@ -99,7 +100,7 @@ export const SettingsModal: React.FC<Props> = ({
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
           <div>
             <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--green)', letterSpacing: 2 }}>
-              GEAR & PROFILE // 装备配置
+              游戏版本 v{CURRENT_APP_VERSION}
             </div>
             <h3 style={{ fontSize: 20, fontWeight: 900, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8 }}>
               <Settings size={18} color="#22ff66" /> 行动配置与存档管理
@@ -121,7 +122,6 @@ export const SettingsModal: React.FC<Props> = ({
               color: hasUpdate ? 'var(--amber)' : 'var(--green)'
             }}
             onClick={() => {
-              sfx.playClick();
               onClose();
               onOpenUpdate();
             }}

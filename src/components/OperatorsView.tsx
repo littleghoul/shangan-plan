@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ArrowUpCircle, Check, Lock, Sparkles, Star, Zap } from 'lucide-react';
 import { AIRDROP_POOL_CONFIG, AIRDROP_SKINS } from '../data/airdropConfig';
 import { OPERATORS } from '../data/gameData';
@@ -31,6 +31,21 @@ export const OperatorsView: React.FC<Props> = ({
   onEquipSkin
 }) => {
   const [inspectId, setInspectId] = useState(profile.selectedOperatorId);
+  const pendingVoice = useRef<number | undefined>(undefined);
+  const cancelPreview = () => {
+    window.clearTimeout(pendingVoice.current);
+    voice.stop();
+  };
+  useEffect(() => () => window.clearTimeout(pendingVoice.current), []);
+
+  const inspect = (id: string) => {
+    setInspectId(id);
+    cancelPreview();
+    pendingVoice.current = window.setTimeout(() => {
+      voice.playOperator(id, 'select', profile.equippedSkins?.[id], { priority: 'low' });
+    }, 130);
+  };
+
   const op = OPERATORS.find((o) => o.id === inspectId) || OPERATORS[0];
   const isUnlocked = profile.unlockedOperators.includes(op.id);
   const isSelected = profile.selectedOperatorId === op.id;
@@ -77,12 +92,8 @@ export const OperatorsView: React.FC<Props> = ({
               <button
                 key={item.id}
                 className={`operator-roster-btn${active ? ' active' : ''}`}
-                onClick={() => {
-                  sfx.playTab();
-                  setInspectId(item.id);
-                  const skinForItem = profile.equippedSkins?.[item.id] || null;
-                  voice.playOperator(item.id, 'select', skinForItem, { priority: 'low' });
-                }}
+                aria-pressed={active}
+                onClick={() => inspect(item.id)}
                 style={{
                   background: active ? 'rgba(34,255,102,0.14)' : 'rgba(255,255,255,0.02)',
                   border: active ? `1px solid ${item.accent}` : '1px solid var(--border-subtle)'
@@ -101,6 +112,8 @@ export const OperatorsView: React.FC<Props> = ({
                 <div className="operator-roster-status">
                   {profile.selectedOperatorId === item.id ? (
                     <span style={{ fontSize: 10, color: 'var(--green)', fontFamily: 'var(--font-mono)' }}>出战</span>
+                  ) : active ? (
+                    <span style={{ fontSize: 10, color: item.accent }}>{unlocked ? '预览' : '未招募'}</span>
                   ) : !unlocked ? (
                     <Lock size={13} color="#8aa095" />
                   ) : null}
@@ -147,7 +160,7 @@ export const OperatorsView: React.FC<Props> = ({
             <p className="operator-quote">“{op.quote}”</p>
           </div>
 
-          <div className="operator-details-body">
+          <div className="operator-details-body" key={op.id}>
             <div className="operator-skills-grid">
               <div className="operator-skill-card">
                 <div className="operator-skill-title" style={{ color: 'var(--amber)' }}>
@@ -181,6 +194,7 @@ export const OperatorsView: React.FC<Props> = ({
                     disabled={!canUpgrade}
                     style={{ padding: '4px 10px', fontSize: 11 }}
                     onClick={() => {
+                      cancelPreview();
                       sfx.playExtract();
                       voice.playOperator(op.id, 'upgrade', equippedSkinId, { priority: 'high' });
                       onUpgradeOperatorStar(op.id);
@@ -215,8 +229,9 @@ export const OperatorsView: React.FC<Props> = ({
                   className={!equippedSkinId ? 'btn-primary' : 'btn-secondary'}
                   style={{ padding: '3px 9px', fontSize: 11 }}
                   onClick={() => {
-                    sfx.playClick();
+                    cancelPreview();
                     onEquipSkin(op.id, null);
+                    voice.playOperator(op.id, 'select', null, { priority: 'normal' });
                   }}
                 >
                   默认涂装
@@ -229,9 +244,9 @@ export const OperatorsView: React.FC<Props> = ({
                       className={isEq ? 'btn-primary' : 'btn-secondary'}
                       style={{ padding: '3px 9px', fontSize: 11 }}
                       onClick={() => {
-                        sfx.playSkill();
-                        voice.playOperator(op.id, 'select', skin.id, { priority: 'high' });
+                        cancelPreview();
                         onEquipSkin(op.id, skin.id);
+                        voice.playOperator(op.id, 'select', skin.id, { priority: 'normal' });
                       }}
                     >
                       {skin.shortName}
@@ -261,9 +276,9 @@ export const OperatorsView: React.FC<Props> = ({
                 <button
                   className="btn-primary pulse-green operator-confirm-btn"
                   onClick={() => {
-                    sfx.playSkill();
-                    voice.playOperator(op.id, 'select', equippedSkinId, { priority: 'normal' });
+                    cancelPreview();
                     onConfirmAndReturn(op.id);
+                    voice.playOperator(op.id, 'select', equippedSkinId, { priority: 'normal' });
                   }}
                 >
                   <Check size={15} />
@@ -273,9 +288,9 @@ export const OperatorsView: React.FC<Props> = ({
                   <button
                     className="btn-secondary operator-secondary-btn"
                     onClick={() => {
-                      sfx.playClick();
-                      voice.playOperator(op.id, 'select', equippedSkinId, { priority: 'normal' });
+                      cancelPreview();
                       onSelectOperator(op.id);
+                      voice.playOperator(op.id, 'select', equippedSkinId, { priority: 'normal' });
                     }}
                   >
                     仅设为出战

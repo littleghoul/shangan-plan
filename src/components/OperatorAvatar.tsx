@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
+import { OperatorPortrait } from './OperatorPortrait';
 import { Operator, OperatorStarLevel } from '../types';
 
 interface Props {
@@ -21,11 +22,7 @@ export const OperatorAvatar: React.FC<Props> = ({
   starLevel
 }) => {
   const resolvedSrc = imageSrc || operator.image;
-  const [imgFailed, setImgFailed] = useState(false);
-
-  useEffect(() => {
-    setImgFailed(false);
-  }, [resolvedSrc]);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
 
   return (
     <div
@@ -42,17 +39,12 @@ export const OperatorAvatar: React.FC<Props> = ({
         justifyContent: 'center'
       }}
     >
-      {!imgFailed ? (
-        <img
+      {failedSrc !== resolvedSrc ? (
+        <OperatorPortrait
+          className="operator-avatar-img"
           src={resolvedSrc}
-          alt={operator.name}
-          onError={() => setImgFailed(true)}
-          style={{
-            width: '100%',
-            height: '100%',
-            objectFit: 'cover',
-            objectPosition: 'top center'
-          }}
+          operator={operator}
+          onError={() => setFailedSrc(resolvedSrc)}
         />
       ) : (
         <svg viewBox="0 0 240 300" style={{ width: '88%', height: '88%', opacity: 0.92 }}>

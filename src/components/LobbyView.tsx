@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowRight, BarChart3, CalendarCheck, CheckCircle2, ClipboardList, Crosshair, Package, Volume2, X } from 'lucide-react';
+import { OperatorPortrait } from './OperatorPortrait';
 import { voice } from '../utils/voice';
 import { weakestBank } from '../utils/raidRules';
 import { BankManifestItem, NavTab, Operator, PlayerProfile } from '../types';
@@ -82,7 +83,7 @@ export const LobbyView: React.FC<Props> = ({
   return (
     <div className="ops-base">
       <img className="ops-back" src="./assets/backgrounds/bg-map-dam.jpg" alt="" />
-      <img className="ops-portrait" src={selectedOpImage} alt={selectedOperator.name} />
+      <OperatorPortrait className="ops-portrait" operator={selectedOperator} src={selectedOpImage} />
       <div className="ops-shade" />
       <div className="ops-head">
         <div><b>{profile.callsign}</b>　{profile.examTarget}{daysLeft !== null && daysLeft >= 0 && ' · 还有 ' + daysLeft + ' 天'}</div>

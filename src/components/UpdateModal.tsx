@@ -1,117 +1,76 @@
 import React, { useEffect, useState } from 'react';
 import { CheckCircle2, CloudDownload, RefreshCw, X } from 'lucide-react';
 import { applyHotUpdate, checkForHotUpdate, CURRENT_APP_VERSION, UpdateCheckResult } from '../utils/updater';
-import { sfx } from '../utils/sound';
 
 interface Props {
   onClose: () => void;
+  onChecked: (hasUpdate: boolean) => void;
 }
 
-export const UpdateModal: React.FC<Props> = ({ onClose }) => {
-  const [checking, setChecking] = useState(true);
+export const UpdateModal: React.FC<Props> = ({ onClose, onChecked }) => {
+  const [attempt, setAttempt] = useState(0);
   const [result, setResult] = useState<UpdateCheckResult | null>(null);
+  const [checkedAt, setCheckedAt] = useState('');
   const [updating, setUpdating] = useState(false);
-
-  const runCheck = async () => {
-    setChecking(true);
-    const res = await checkForHotUpdate();
-    setResult(res);
-    setChecking(false);
-  };
+  const offline = location.protocol === 'file:';
+  const checking = !offline && !result;
 
   useEffect(() => {
-    void runCheck();
-  }, []);
+    if (offline) return;
+    let active = true;
+    // Keep a quick successful retry visible even on a fast connection.
+    const feedback = new Promise(resolve => window.setTimeout(resolve, 400));
+    void Promise.all([checkForHotUpdate(), feedback]).then(([res]) => {
+      if (!active) return;
+      setResult(res);
+      setCheckedAt(new Date().toLocaleTimeString('zh-CN', { hour12: false }));
+      if (!res.error) onChecked(res.hasUpdate);
+    });
+    return () => { active = false; };
+  }, [attempt, offline, onChecked]);
 
-  const handleApply = async () => {
-    sfx.playExtract();
-    setUpdating(true);
-    await applyHotUpdate();
-  };
-
+  const color = result?.error ? '#ff98a4' : result?.hasUpdate ? 'var(--green)' : 'var(--blue)';
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal-card" onClick={(e) => e.stopPropagation()}>
+      <div className="modal-card" role="dialog" aria-modal="true" aria-label="检查更新" onClick={e => e.stopPropagation()}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div>
-            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--green)', letterSpacing: 2 }}>
-              OTA HOT UPDATE // 在线热更新中心
-            </div>
-            <h3 style={{ fontSize: 19, fontWeight: 900, marginTop: 3, display: 'flex', alignItems: 'center', gap: 7 }}>
-              <CloudDownload size={18} color="#22ff66" /> 检查并同步最新版本
-            </h3>
-          </div>
-          <button className="icon-btn" onClick={() => { sfx.playClose(); onClose(); }}>
-            <X size={16} />
-          </button>
+          <h3 style={{ fontSize: 19, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <CloudDownload size={19} color="var(--green)" /> 检查更新
+          </h3>
+          <button className="icon-btn" aria-label="关闭" onClick={onClose}><X size={16} /></button>
         </div>
-
-        <div style={{ padding: 12, background: 'rgba(255,255,255,0.03)', border: '1px solid var(--border-subtle)', fontSize: 13 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
-            <span style={{ color: 'var(--text-dim)' }}>当前客户端版本</span>
-            <span style={{ fontFamily: 'var(--font-mono)', color: '#fff', fontWeight: 700 }}>v{CURRENT_APP_VERSION}</span>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-            <span style={{ color: 'var(--text-dim)' }}>云端最新版本</span>
-            <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--green)', fontWeight: 700 }}>
-              {checking ? '检测中...' : `v${result?.remoteVersion || CURRENT_APP_VERSION}`}
-            </span>
-          </div>
+        <div style={{ display: 'flex', gap: 18, fontSize: 14, flexWrap: 'wrap' }}>
+          <span>游戏版本　<strong>v{CURRENT_APP_VERSION}</strong></span>
+          {!offline && <span>云端版本　<strong style={{ color: 'var(--green)' }}>
+            {result?.remoteVersion ? 'v' + result.remoteVersion : '—'}
+          </strong></span>}
         </div>
-
-        {!checking && result && (
-          <div
-            style={{
-              marginTop: 12,
-              padding: 12,
-              background: result.error
-                ? 'rgba(255,59,78,0.12)'
-                : result.hasUpdate
-                  ? 'rgba(34,255,102,0.12)'
-                  : 'rgba(56,189,248,0.08)',
-              border: `1px solid ${result.error ? 'var(--red)' : result.hasUpdate ? 'var(--green)' : 'rgba(56,189,248,0.35)'}`,
-              fontSize: 12,
-              lineHeight: 1.6
-            }}
-          >
-            {result.error ? (
-              <span style={{ color: '#ff6b7a' }}>检测失败：{result.error}</span>
-            ) : result.hasUpdate ? (
-              <>
-                <div style={{ color: 'var(--green)', fontWeight: 800, marginBottom: 4 }}>
-                  发现云端新版本 v{result.remoteVersion}！无需重装 APK，点击下方即可热更新。
-                </div>
-                <div style={{ color: '#d7ece0' }}>更新内容：{result.notes}</div>
-              </>
-            ) : (
-              <div style={{ color: 'var(--blue)', display: 'flex', alignItems: 'center', gap: 6 }}>
-                <CheckCircle2 size={15} /> 当前已是最新版本（你的本地角色进度与小星币会自动保留）。
-              </div>
-            )}
-          </div>
-        )}
-
-        <div style={{ display: 'flex', gap: 10, marginTop: 16 }}>
-          <button
-            className="btn-primary pulse-green"
-            style={{ flex: 1 }}
-            disabled={checking || updating}
-            onClick={handleApply}
-          >
+        <div role="status" style={{ margin: '14px 0', padding: '10px 12px', fontSize: 14, lineHeight: 1.6,
+          background: 'rgba(255,255,255,.04)', borderLeft: '2px solid ' + color }}>
+          {offline ? '当前是离线单文件版。请打开在线版获取最新内容。'
+            : checking ? '正在检测最新版本…'
+            : result?.error ? <strong style={{ color }}>检测失败，{result.error}</strong>
+            : result?.hasUpdate ? <>
+              <strong style={{ color }}>发现新版本 v{result.remoteVersion}</strong>
+              <div>{result.notes}</div>
+            </> : <span style={{ display: 'flex', gap: 6, alignItems: 'center', color }}>
+              <CheckCircle2 size={16} /> 当前已是最新版本
+            </span>}
+          {!checking && !offline && <div style={{ color: 'var(--text-dim)', fontSize: 12, marginTop: 4 }}>
+            检测时间 {checkedAt}　·　更新游戏内容会保留本机进度
+          </div>}
+        </div>
+        {!offline && <div style={{ display: 'flex', gap: 10 }}>
+          {!result?.error && <button className="btn-primary" style={{ flex: 1 }} disabled={checking || updating}
+            onClick={() => { setUpdating(true); applyHotUpdate(); }}>
             <RefreshCw size={15} />
-            {updating ? '正在同步云端资源...' : result?.hasUpdate ? '立即热更新并重启' : '强制刷新最新云端资源'}
+            {updating ? '正在刷新…' : result?.hasUpdate ? '立即热更新并重启' : '强制刷新游戏'}
+          </button>}
+          <button className={result?.error ? 'btn-primary' : 'btn-secondary'} disabled={checking || updating}
+            onClick={() => { setResult(null); setAttempt(n => n + 1); }}>
+            {checking ? '检测中…' : '重新检测'}
           </button>
-          <button
-            className="btn-secondary"
-            disabled={checking}
-            onClick={() => {
-              sfx.playClick();
-              void runCheck();
-            }}
-          >
-            重新检测
-          </button>
-        </div>
+        </div>}
       </div>
     </div>
   );

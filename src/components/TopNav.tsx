@@ -77,7 +77,6 @@ export const TopNav: React.FC<Props> = ({
           className="icon-btn"
           style={{ position: 'relative' }}
           onClick={() => {
-            sfx.playClick();
             onOpenSettings();
           }}
           title="设置 · 检查更新 · 意见反馈 · 数据汇总"

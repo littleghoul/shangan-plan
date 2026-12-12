@@ -133,14 +133,27 @@ export function App() {
     };
   }, []);
 
-  // Register SW, track anonymous launch/DAU, and silently check for cloud hot updates
   useEffect(() => {
     registerServiceWorker();
     trackAppLaunch();
-    void checkForHotUpdate().then((res) => {
-      if (res.hasUpdate) setHasUpdate(true);
-    });
   }, []);
+
+  // Recheck when returning from the background. Manual checks own the badge while the dialog is open.
+  useEffect(() => {
+    if (showUpdate || location.protocol === 'file:') return;
+    let active = true;
+    const refresh = async () => {
+      if (document.hidden) return;
+      const result = await checkForHotUpdate();
+      if (active && !result.error) setHasUpdate(result.hasUpdate);
+    };
+    void refresh();
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      active = false;
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [showUpdate]);
 
   // Persist profile & audio toggle
   useEffect(() => {
@@ -556,7 +569,7 @@ export function App() {
             </span>
           )}
           <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>
-            // {selectedOperator.code} {selectedOperator.name} {'★'.repeat(selectedOperatorStar)}
+            // 出战 {selectedOperator.code} {selectedOperator.name} {'★'.repeat(selectedOperatorStar)}
           </span>
         </div>
 
@@ -612,7 +625,7 @@ export function App() {
         />
       )}
 
-      {showUpdate && <UpdateModal onClose={() => setShowUpdate(false)} />}
+      {showUpdate && <UpdateModal onClose={() => setShowUpdate(false)} onChecked={setHasUpdate} />}
       {showAnalytics && <AnalyticsModal onClose={() => setShowAnalytics(false)} />}
       {showFeedback && <FeedbackModal onClose={() => setShowFeedback(false)} />}
     </div>
